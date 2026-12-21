@@ -236,6 +236,7 @@ function assemble(animate) {
   if (!animate || still) {
     const t0 = performance.now();
     graphologyLibrary.layoutForceAtlas2.assign(graph, {iterations: 700, settings, getEdgeWeight: "weight"});
+    tween(ringed(), 0);
     tween(separated(), 0);
     $("graph").dataset.layoutMs = Math.round(performance.now() - t0);
     renderer.refresh();
@@ -244,10 +245,25 @@ function assemble(animate) {
   settling = true;
   fa2 = new graphologyLibrary.FA2Layout(graph, {settings, getEdgeWeight: "weight"});
   fa2.start();
-  setTimeout(() => { fa2.stop(); settling = false; refresh(); tween(separated(), 900, () => renderer.getCamera().animatedReset({duration: 600})); }, LAYOUT_MS);
+  setTimeout(() => { fa2.stop(); settling = false; refresh(); tween(ringed(), 700, () => tween(separated(), 700, () => renderer.getCamera().animatedReset({duration: 600}))); }, LAYOUT_MS);
 }
 
 // After the layout, treat each group as a circle and push overlapping circles apart, so group shapes don't cover each other.
+// Place each group's names evenly on a circle around the group's centre, in the order they already sit around it.
+function ringed() {
+  let xs = [], ys = [];
+  graph.forEachNode((k, a) => { xs.push(a.x); ys.push(a.y); });
+  const extent = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+  const to = new Map();
+  for (const g of multi) {
+    const c = centroid(g.members), R = extent * Math.max(0.012, g.size * 0.0026);
+    const order = g.members.map(n => { const a = graph.getNodeAttributes(n.key); return [n, Math.atan2(a.y - c.y, a.x - c.x)]; }).sort((a, b) => a[1] - b[1]);
+    const start = order[0][1];
+    order.forEach(([n], i) => { const t = start + i / order.length * 2 * Math.PI; to.set(n.key, {x: c.x + Math.cos(t) * R, y: c.y + Math.sin(t) * R}); });
+  }
+  return to;
+}
+
 function separated() {
   let xs = [], ys = [];
   graph.forEachNode((k, a) => { xs.push(a.x); ys.push(a.y); });
