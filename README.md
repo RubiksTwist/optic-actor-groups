@@ -12,6 +12,6 @@ Each dot is a name that an [OPTIC](https://opticlab.net/) report mentions. A sha
 
 ## How it works
 
-One static page, no build step. [sigma.js](https://www.sigmajs.org/) draws the graph with WebGL, and [graphology](https://graphology.github.io/)'s ForceAtlas2 layout (LinLog mode) runs in a Web Worker, which is the opening animation. A separation pass then pushes overlapping groups apart. The page needs WebGL; without it, it points to the table of groups below the graph.
+One static page, no build step. [sigma.js](https://www.sigmajs.org/) draws the graph with WebGL. Each name's position is stored in `data.json`, so the page opens on a finished, still layout. The positions come from [graphology](https://graphology.github.io/)'s ForceAtlas2 layout (LinLog mode) followed by a pass that pushes overlapping groups apart; the "Animate layout" button runs that again live. The page needs WebGL; without it, it points to the table of groups below the graph.
 
 To run it locally: `python3 -m http.server` in this folder, then open http://localhost:8000/.
