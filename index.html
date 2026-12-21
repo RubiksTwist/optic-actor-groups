@@ -2,523 +2,601 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%225%22 cy=%226%22 r=%223%22/%3E%3Ccircle cx=%2211%22 cy=%2210%22 r=%224%22 fill=%22%23c8371e%22/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Threat actor name groups</title>
-<meta name="claude:search" content="An interactive network graph of threat actor names that security vendors say refer to one group. Each dot is a name inside a shaded group shape; blue lines are related groups, grey lines are names kept apart, and a switch collapses each group to one dot. Click a group to read the vendor sentences behind each link, search a name, or replay the groups pulling together. Also called an alias map or actor cluster graph.">
+<meta name="description" content="An interactive graph of the names security vendors use for the same hacking groups, with the vendor sentence behind each match.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%225%22 cy=%226%22 r=%223%22/%3E%3Ccircle cx=%2211%22 cy=%2210%22 r=%224%22 fill=%22%23c8371e%22/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#141414,#efece7);--mute:light-dark(#5e5a55,#a29d96);--panel:light-dark(#fff,#211f1c);--line:light-dark(#cfcac3,#3a3632);--acc:light-dark(#c8371e,#ec5a3f);--rel:light-dark(#257de0,#338ced);--dot:light-dark(#8a847c,#8f8981)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
 .wrap{max-width:1240px;margin:0 auto;padding:0 20px}
 #app{position:relative;height:100svh;display:grid;grid-template-rows:auto minmax(0,1fr)}
-header.top{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--bg);position:relative;z-index:6}
+header{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--bg);position:relative;z-index:6}
 h1{font-size:clamp(18px,1.9vw,24px);line-height:1.15;margin:0;font-weight:700}
-.figs{margin:2px 0 0;font-size:14px;color:var(--mute)}
-.figs b{color:var(--ink)}.figs b.acc{color:var(--acc)}
-.lede{margin:0;color:var(--mute);max-width:68ch}
-.bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
-.toggles{display:flex;flex-wrap:wrap;gap:0 14px}
-#filtersBtn{display:none}
-@media(max-width:1100px){#filtersBtn{display:inline-block}.toggles{display:none;position:absolute;right:16px;top:100%;margin-top:6px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 16px;box-shadow:0 8px 30px rgba(0,0,0,.15);flex-direction:column}.toggles.open{display:flex}}
-input[type=search]{font:inherit;font-size:16px;height:40px;padding:0 12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;width:min(240px,100%)}
+.dek{margin:2px 0 0;font-size:14px;line-height:1.4;color:var(--mute)}
+.bar{display:flex;gap:8px 14px;align-items:center}
+.find{position:relative}
+#options{display:flex;gap:0 14px;align-items:center}
+#optionsBtn{display:none}
+input[type=search]{font:inherit;font-size:16px;height:40px;padding:0 12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;width:230px}
+#hits{position:absolute;z-index:8;top:calc(100% + 4px);left:0;width:max(100%,280px);margin:0;padding:4px;list-style:none;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 30px rgba(0,0,0,.18)}
+#hits li{padding:7px 9px;border-radius:5px;font-size:15px;line-height:1.3}
+#hits li[role=option]{cursor:pointer}
+#hits li[aria-selected=true]{background:color-mix(in srgb,var(--ink) 10%,transparent)}
+#hits small{display:block;color:var(--mute);font-size:13px}
 label.t{display:flex;gap:8px;align-items:center;min-height:40px;cursor:pointer;font-size:15px;white-space:nowrap}
-label.t input{width:18px;height:18px;accent-color:var(--acc)}
-button{font:inherit;font-size:15px;min-height:40px;padding:0 14px;border-radius:6px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
-button.ghost{background:transparent;color:var(--ink)}
+label.t input{width:18px;height:18px;margin:0;accent-color:var(--acc)}
+button{font:inherit;font-size:15px;min-height:40px;padding:0 14px;border-radius:6px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;white-space:nowrap}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.stage{position:relative;min-height:0;background:var(--panel)}
+.stage{position:relative;background:var(--panel);overflow:hidden}
 #graph{position:absolute;inset:0;cursor:grab;touch-action:none}
 #graph:active{cursor:grabbing}
 .layer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#glabels{z-index:2}
-#status{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute)}
-#status.err{padding:24px;text-align:center}
-.float{position:absolute;z-index:4;background:color-mix(in srgb,var(--panel) 90%,transparent);border:1px solid var(--line);border-radius:8px}
-.legend{left:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:2px 14px;font-size:13px;color:var(--mute);padding:6px 10px;max-width:calc(100% - 24px)}
-.legend i{display:inline-block;width:22px;height:0;vertical-align:middle;margin-right:6px;border-top:2px solid var(--ink)}
-.legend i.rel{border-top:2px solid var(--rel)}.legend i.apart{border-top:1px solid var(--dot)}
-.legend i.blob{width:16px;height:11px;border:1px solid color-mix(in srgb,var(--ink) 30%,transparent);border-radius:6px;background:color-mix(in srgb,var(--ink) 10%,transparent)}
-.legend i.blob.acc{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 20%,transparent)}
-.legend[data-mode=groups] .n{display:none}
+#labels{z-index:2}
+#status{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--mute)}
+.float{position:absolute;z-index:4;background:color-mix(in srgb,var(--panel) 92%,transparent);border:1px solid var(--line);border-radius:8px;font-size:13px}
+#key{left:12px;bottom:12px;color:var(--mute);max-width:calc(100% - 24px)}
+#key summary{padding:6px 10px;min-height:0;font-weight:500;color:var(--ink);cursor:pointer;list-style:none}
+#key summary::-webkit-details-marker{display:none}
+#key[open] summary{display:none}
+#key ul{margin:0;padding:8px 12px;list-style:none;display:grid;gap:3px;line-height:1.35}
+#key i{display:inline-block;width:22px;height:0;vertical-align:middle;margin-right:8px;border-top:2px solid var(--rel)}
+#key i.apart{border-top:2px dashed var(--dot)}
+#key i.ring{height:12px;border:1px solid color-mix(in srgb,var(--ink) 35%,transparent);border-radius:7px;background:color-mix(in srgb,var(--ink) 9%,transparent)}
+#key i.ring.acc{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 20%,transparent)}
+#key i.dots{height:10px;border:0;background:radial-gradient(circle at 4px 5px,var(--ink) 2px,transparent 2.6px),radial-gradient(circle at 15px 5px,var(--ink) 5px,transparent 5.6px)}
+#key i.lone{height:10px;border:0;background:radial-gradient(circle at 11px 5px,var(--dot) 4px,transparent 4.6px)}
 .more{right:12px;bottom:12px;padding:8px 12px;font-size:14px;color:var(--ink);text-decoration:none}
 .more:hover{border-color:var(--ink)}
-#tip{position:absolute;z-index:5;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 9px;border-radius:5px;max-width:260px;opacity:0;transition:opacity .12s}
-aside{position:absolute;z-index:5;top:12px;right:12px;bottom:12px;width:min(380px,calc(100% - 24px));overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.14);padding:18px 18px 10px}
-aside[hidden]{display:none}
-#close{position:sticky;top:0;float:right;min-height:36px;padding:0 10px;margin:-4px -6px 0 8px}
-@media(max-width:700px){.legend{display:none}aside{top:auto;left:8px;right:8px;bottom:8px;width:auto;max-height:58%}.more{left:12px;right:auto}}
-.below{padding-top:28px}
-aside h2{font-size:24px;line-height:1.1;margin:0 0 4px}
-aside .sub{color:var(--mute);font-size:14px;margin:0 0 12px}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px;padding:0;list-style:none}
-.chips li{font-size:13px;padding:3px 8px;border:1px solid var(--line);border-radius:99px;cursor:pointer}
-.chips li:hover{border-color:var(--ink)}
-.note{border-left:3px solid var(--acc);padding:6px 10px;margin:0 0 14px;font-size:14px}
-.ev{list-style:none;margin:0;padding:0}
+#tip{position:absolute;z-index:5;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.4;padding:7px 10px;border-radius:5px;width:max-content;max-width:260px;opacity:0;transition:opacity .12s}
+aside{position:absolute;z-index:5;top:12px;right:12px;bottom:12px;width:min(390px,calc(100% - 24px));overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.14);padding:0 18px 12px}
+.phead{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin:0 -18px;padding:14px 14px 10px 18px;background:var(--panel)}
+.phead h2{font-size:24px;line-height:1.1;margin:0}
+.phead button{min-height:36px;padding:0 11px}
+.sub{color:var(--mute);font-size:14px;margin:0}
+.note{border-left:3px solid var(--acc);padding:2px 0 2px 12px;margin:0 0 14px;font-size:14px}
+.note p{margin:0 0 4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px;padding:0;list-style:none}
+.chips button{min-height:28px;font-size:13px;padding:2px 10px;border-color:var(--line);border-radius:99px}
+.chips button:hover{border-color:var(--ink)}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+aside h3{font-size:15px;margin:16px 0 0}
+.ev{list-style:none;margin:6px 0 0;padding:0}
 .ev li{padding:10px 0;border-top:1px solid var(--line);font-size:14px}
-.ev .k{font-weight:700}
-.ev .k.related{color:var(--rel)}.ev .k.apart{color:var(--mute)}
-.ev q{display:block;color:var(--mute);margin-top:3px;quotes:"\201C" "\201D"}
-.ev small{color:var(--mute)}
+.ev q{display:block;margin:3px 0;quotes:"\201C" "\201D"}
+.ev small{color:var(--mute);font-size:13px}
+.ev small a{color:inherit;text-underline-offset:2px}
+.ev small a:hover{color:var(--ink)}
+.below{padding-top:28px}
+.lede{margin:0 0 10px;color:var(--mute);max-width:68ch}
 section{padding:20px 0 8px}
-h3{font-size:28px;line-height:1.1;margin:0 0 6px}
+section h2{font-size:28px;line-height:1.1;margin:0 0 6px}
 .rows{list-style:none;margin:14px 0 0;padding:0;border-top:3px solid var(--ink)}
 .rows li{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr);gap:4px 18px;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
 .rows li:hover b{color:var(--acc)}
-@media(max-width:600px){.rows li{grid-template-columns:minmax(0,1fr)}}
 .rows span{color:var(--mute);font-size:14px}
-details{margin:26px 0 40px}
-summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.all{margin:26px 0 40px}
+.all summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{text-align:left;padding:7px 10px 7px 0;border-bottom:1px solid var(--line);vertical-align:top}
-.scroll{overflow-x:auto}
 footer{color:var(--mute);font-size:13px;padding:0 0 30px}
-@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
-.link{stroke-linecap:round}
-.node{cursor:pointer}
-.hull{cursor:pointer}
-.glbl{font-weight:700;fill:var(--ink);text-anchor:middle;paint-order:stroke;stroke:var(--panel);pointer-events:none}
-.lbl{fill:var(--ink);paint-order:stroke;stroke:var(--panel);pointer-events:none}
+@media(max-width:1180px){#optionsBtn{display:block}#options{display:none;position:absolute;right:16px;top:calc(100% + 6px);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 16px 14px;box-shadow:0 8px 30px rgba(0,0,0,.18);flex-direction:column;align-items:stretch;gap:4px}#options.open{display:flex}#options button{margin-top:6px}}
+@media(max-width:700px){header{padding:8px 12px}.bar{width:100%}.find{flex:1}input[type=search]{width:100%}#options{right:12px}aside{top:auto;left:8px;right:8px;bottom:8px;width:auto;max-height:58%}#key{left:8px;bottom:8px}.more{right:8px;bottom:8px;padding:6px 10px;font-size:13px}}
+@media(max-width:600px){.rows li{grid-template-columns:minmax(0,1fr)}table{font-size:13px}thead{display:none}tr{display:block;padding:10px 0;border-bottom:1px solid var(--line)}td{display:block;border:0;padding:2px 0 2px 7em}td::before{content:attr(data-l);float:left;width:7em;margin-left:-7em;color:var(--mute)}}
 </style>
-<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <div id="app">
-<header class="top">
-<div><h1>Vendors’ own aliases fold 506 threat actor names into 133 groups</h1><p class="figs" id="figs"></p></div>
+<header>
+<div><h1 id="title">The many names of each hacking group</h1><p class="dek">Security vendors each name hackers their own way. Every ring is one group, and every dot in it is a name for that group.</p></div>
 <div class="bar">
-<input type="search" id="q" list="names" placeholder="Find a name, e.g. APT29" aria-label="Find a threat actor name">
-<datalist id="names"></datalist>
-<button id="filtersBtn" class="ghost" type="button" aria-expanded="false" aria-controls="toggles">Filters</button>
-<div class="toggles" id="toggles">
-<label class="t"><input type="checkbox" id="showRel" checked> Related groups</label>
-<label class="t"><input type="checkbox" id="showApart" checked> Kept apart</label>
-<label class="t"><input type="checkbox" id="onlyConf"> Only disagreements</label>
-<label class="t"><input type="checkbox" id="collapse"> One dot per group</label>
+<div class="find">
+<input type="search" id="q" placeholder="Find a name, e.g. APT29" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="hits" aria-label="Find a threat actor name">
+<ul id="hits" role="listbox" aria-label="Matching names" hidden></ul>
 </div>
-<button id="replay" class="ghost" type="button">Animate layout</button>
-<button id="reset" class="ghost" type="button">Reset view</button>
+<button id="optionsBtn" type="button" aria-expanded="false" aria-controls="options">Options</button>
+<div id="options">
+<label class="t"><input type="checkbox" id="showRel" checked> Related lines</label>
+<label class="t"><input type="checkbox" id="onlySplit"> Only disagreements</label>
+<label class="t"><input type="checkbox" id="collapse"> One dot per group</label>
+<button id="animate" type="button">Animate</button>
+<button id="reset" type="button">Reset</button>
+</div>
 </div>
 </header>
-<main class="stage">
-<div id="graph" role="img" aria-label="Network of threat actor names grouped by vendor-stated aliases. The same groups are listed in the table below the graph."><div id="status">Loading the graph…</div></div>
+<main class="stage" id="stage">
+<div id="graph" role="img" aria-label="Network of threat actor names, grouped. The same groups are listed in the table below the graph."><div id="status">Loading the graph…</div></div>
 <div id="tip"></div>
-<div class="legend float" id="legend"><span class="n"><i class="blob"></i>One group</span><span class="n"><i></i>Alias link (on focus)</span><span><i class="rel"></i>Related</span><span><i class="apart"></i>Kept apart</span><span><i class="blob acc"></i>Disagrees with ATT&amp;CK or MISP</span></div>
-<a class="more float" href="#below">12 disagreements and the full table ↓</a>
+<details class="float" id="key" open><summary>Key</summary><ul>
+<li><i class="ring"></i>One group, one dot per name</li>
+<li><i class="ring acc"></i>A group that MITRE ATT&amp;CK splits up</li>
+<li><i class="lone"></i>A name not matched to a group</li>
+<li><i class="dots"></i>Bigger dot, more reports</li>
+<li><i></i>Related, not the same</li>
+<li><i class="apart"></i>Vendor found no link (when selected)</li>
+</ul></details>
+<a class="more float" href="#below" id="more">Disagreements and table ↓</a>
 <aside id="panel" aria-live="polite" hidden></aside>
 </main>
 </div>
 <div class="wrap below" id="below">
-<p class="lede">Each dot is a name an OPTIC report mentions. Each shaded shape holds the names that a vendor or a reference catalog says are one group; hover it to see the alias links. Blue lines join groups a vendor calls related, such as a sub-group or the operator of a ransomware brand. Grey lines join names a vendor says are separate. Red shapes mark the groups where vendors merge names that MITRE ATT&amp;CK or MISP keep apart.</p>
+<p class="lede" id="about"></p>
 <section>
-<h3>Where vendors and the catalogs disagree</h3>
-<p class="lede">In each of these groups a vendor says the names are one group, while ATT&amp;CK or MISP lists them separately. OPTIC keeps the vendor statement with its quote, so you can judge it.</p>
-<ul class="rows" id="conf"></ul>
+<h2>Where vendors and ATT&amp;CK disagree</h2>
+<p class="lede" id="splitNote"></p>
+<ul class="rows" id="splits"></ul>
 </section>
-<details><summary>All 133 groups as a table</summary><div class="scroll"><table class="stack"><thead><tr><th>Group</th><th>Names</th><th>Reports</th><th>Members</th></tr></thead><tbody id="tbl"></tbody></table></div></details>
-<footer>Data: OPTIC actor_clusters and actor_identity_claims, rebuilt 21 December 2026. Reports counts distinct articles that mention a name.</footer>
+<details class="all"><summary id="tblTitle">All groups as a table</summary><table><thead><tr><th>Group</th><th>Names</th><th>Reports</th><th>Members</th></tr></thead><tbody id="tbl"></tbody></table></details>
+<footer id="foot"></footer>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/graphology@0.26.0/dist/graphology.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/graphology-library@0.8.0/dist/graphology-library.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sigma@3.0.2/dist/sigma.min.js"></script>
-<script>
-{
+<script type="module">
 const $ = id => document.getElementById(id);
-const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const plural = (n, one) => `${n.toLocaleString("en")} ${one}${n === 1 ? "" : "s"}`;
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const KIND = {same: "same group as", related: "related to", apart: "kept apart from"};
-const REF = s => s === "attack" ? "ATT&CK" : s === "misp" ? "MISP" : s;
-const LAYOUT_MS = 6000;
-let G, N, L, multi, graph, renderer, fa2, C = {};
-let SHRINK = 1, mode = "names", sel = null, hov = null, settling = false, spread = null;
+const SAYS = {same: "is the same group as", related: "is related to", apart: "not linked to"};
+const SOURCE = {attack: "ATT&CK", misp: "MISP"};
+const FONT = "Schibsted Grotesk, system-ui, sans-serif";
 
-// Theme colours, read from CSS so WebGL matches the page in light and dark.
+// ---- state ----
+let D, groups, names, links, articles;          // data
+let graph, renderer, under, over;               // drawing
+let W = 0, H = 0, scale = 1, C = {};            // stage size in pixels, dot scale, theme colours
+let fixed = [];                                 // corners taken by the key and the link to the table
+let mode = "names";                             // "names" or "groups" (one dot per group)
+let selected = null, hovered = null, focus = null, onlyName = null;
+let motion = 0, animating = false;              // each new movement takes a new number, so an older one stops
+
+const box = $("graph");
+const onlySplit = () => $("onlySplit").checked, showRelated = () => $("showRel").checked;
+
 function readColors() {
-  const p = document.createElement("i");
-  document.body.append(p);
-  for (const v of ["ink", "mute", "panel", "acc", "rel", "dot", "line"]) { p.style.color = `var(--${v})`; C[v] = getComputedStyle(p).color; }
-  p.remove();
+  const probe = document.createElement("i");
+  document.body.append(probe);
+  for (const v of ["ink", "mute", "panel", "acc", "rel", "dot"]) { probe.style.color = `var(--${v})`; C[v] = getComputedStyle(probe).color; }
+  probe.remove();
 }
 const rgb = s => s.match(/[\d.]+/g).slice(0, 3).map(Number);
 const mix = (a, b, t) => { const x = rgb(a), y = rgb(b); return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * t)).join(",")})`; };
 const alpha = (a, t) => `rgba(${rgb(a).join(",")},${t})`;
 
-// Seeded random so a replay looks like the first run.
-let seed = 7;
-const rand = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-
-fetch("data.json").then(r => r.json()).then(start).catch(e => { $("status").textContent = "The graph data did not load."; console.error(e); });
+// The header changes height when its font arrives, so wait for the font before measuring anything.
+const fontReady = Promise.race([Promise.all(["500 13px", "700 13px"].map(f => document.fonts.load(`${f} "Schibsted Grotesk"`))), new Promise(r => setTimeout(r, 2000))]).catch(() => {});
+Promise.all([fetch("data.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }), fontReady])
+  .then(([d]) => start(d)).catch(e => { $("status").textContent = "The graph data did not load."; console.error(e); });
 
 function start(d) {
-  G = d.groups;
-  N = d.nodes.map(([name, g, arts, x, y], i) => ({i, key: "n" + i, name, g, arts, x, y}));
-  L = d.links.map(([s, t, k, src, q], i) => ({key: "e" + i, s: N[s], t: N[t], k, src, q}));
-  G.forEach((g, i) => { g.i = i; g.members = N.filter(n => n.g === i); g.size = g.members.length; g.arts = d3sum(g.members); g.rep = g.members.reduce((a, b) => b.arts > a.arts ? b : a); });
-  N.forEach(n => n.group = G[n.g]);
-  multi = G.filter(g => g.size > 1);
-  page();
+  D = d; articles = d.articles;
+  groups = d.groups.map((g, i) => ({...g, i, members: []}));
+  names = d.nodes.map(([name, g, reports], i) => ({i, key: "n" + i, name, reports, group: groups[g]}));
+  for (const n of names) n.group.members.push(n);
+  for (const g of groups) g.top = g.members.reduce((a, b) => b.reports > a.reports ? b : a);
+  links = d.links.map(([s, t, kind, sources, quote], i) => ({key: "e" + i, s: names[s], t: names[t], kind, sources, quote}));
+  writePage();
   readColors();
+  if (matchMedia("(max-width:700px)").matches) $("key").open = false;
+
   graph = new graphology.Graph({type: "undirected", multi: true});
-  SHRINK = Math.min(1, Math.max(0.5, $("graph").clientWidth / 820));
-  for (const n of N) graph.addNode(n.key, {label: n.name, size: Math.min(13, 2.5 + Math.sqrt(n.arts) * 0.7) * SHRINK, x: n.x ?? 0, y: n.y ?? 0, g: n.g});
-  for (const l of L) graph.addEdgeWithKey(l.key, l.s.key, l.t.key, {k: l.k, weight: l.k === "same" ? 14 : l.k === "related" ? 0.3 : 0.01, size: l.k === "same" ? 1.4 : 1});
-  const probe = document.createElement("canvas");
+  for (const n of names) graph.addNode(n.key, {x: 0, y: 0, size: 1});
+  // The panel carries every link. The graph leaves out "related" inside one group, where the ring already says more.
+  for (const l of links) if (l.kind === "same" || l.kind === "related" && l.s.group !== l.t.group) graph.addEdgeWithKey(l.key, l.s.key, l.t.key, {link: l});
   try {
+    const probe = document.createElement("canvas");
     if (!(probe.getContext("webgl2") || probe.getContext("webgl"))) throw new Error("no WebGL");
-    renderer = new Sigma(graph, $("graph"), {
-      zIndex: true, labelFont: "Schibsted Grotesk, system-ui, sans-serif", labelSize: 12, labelWeight: "500",
-      labelColor: {attribute: "labelColor"}, labelRenderedSizeThreshold: 9, labelDensity: 0.6, labelGridCellSize: 90,
-      defaultEdgeColor: C.line, minCameraRatio: 0.03, maxCameraRatio: 3, stagePadding: 40,
-      nodeReducer, edgeReducer,
-    });
+    renderer = new Sigma(graph, box, {zIndex: true, renderLabels: false, defaultDrawNodeHover: () => {}, stagePadding: 0, minCameraRatio: 0.05, maxCameraRatio: 1.6, nodeReducer, edgeReducer});
   } catch (e) {
-    $("status").innerHTML = "This graph needs WebGL, which this browser has turned off. The groups are listed in the table below.";
-    $("status").classList.add("err");
+    $("status").textContent = "This graph needs WebGL, which this browser has turned off. The groups are listed in the table below.";
     return;
   }
   $("status").remove();
-  const under = layer("hulls", true), over = layer("glabels", false);
-  renderer.on("afterRender", () => drawOverlay(under, over));
-  let onNode = false;
-  renderer.on("enterNode", ({node}) => { onNode = true; hov = graph.getNodeAttribute(node, "g"); tipNode(node); refresh(); });
-  renderer.on("leaveNode", () => { onNode = false; hov = null; $("tip").style.opacity = 0; refresh(); });
-  renderer.on("clickNode", ({node}) => choose(graph.getNodeAttribute(node, "g")));
-  renderer.on("clickStage", ({event}) => { const g = hullAt(event.x, event.y); choose(g); });
-  renderer.getMouseCaptor().on("mousemovebody", e => {
-    if (onNode) return;
-    const g = hullAt(e.x, e.y);
-    $("graph").style.cursor = g === null ? "grab" : "pointer";
-    g === null ? $("tip").style.opacity = 0 : tipGroup(e, G[g]);
-    if (g !== hov) { hov = g; refresh(); }
-  });
-  $("graph").addEventListener("mouseleave", () => { if (!onNode && hov !== null) { hov = null; $("tip").style.opacity = 0; refresh(); } });
-  new MutationObserver(() => { readColors(); refresh(); }).observe(document.documentElement, {attributes: true, attributeFilter: ["data-theme"]});
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { readColors(); refresh(); });
+  under = layer("shapes", true); over = layer("labels", false);
+  renderer.on("afterRender", draw);
+  fit();
+  new ResizeObserver(() => { if (box.clientWidth !== W || box.clientHeight !== H) fit(); }).observe(box);
   bind();
-  window.opticGraph = graph;
-  if (N[0].x === undefined) assemble(false);
-  renderer.refresh();
-}
-const d3sum = ms => ms.reduce((a, n) => a + n.arts, 0);
-
-function page() {
-  const conf = multi.filter(g => g.conflict);
-  $("figs").innerHTML = [
-    [multi.reduce((a, g) => a + g.size, 0), "names"],
-    [multi.length, "groups"],
-    [L.filter(l => l.k === "same").length, "alias links"],
-    [L.filter(l => l.k === "related").length, "related links"],
-    [conf.length, "disagree with ATT&CK or MISP", "acc"]
-  ].map(([v, t, c]) => `<b class="${c || ""}">${v}</b> ${esc(t)}`).join(" · ");
-  $("names").innerHTML = N.map(n => `<option value="${esc(n.name)}">`).join("");
-  $("conf").innerHTML = conf.map(g => `<li data-g="${g.i}" tabindex="0"><b>${esc(g.name)}</b><span>${g.conflict.map(c => `${esc(REF(c.ref))} lists ${c.parts.map(p => esc(p.slice(0, 3).join(", ") + (p.length > 3 ? "…" : ""))).join(" | ")}`).join("; ")}</span></li>`).join("");
-  const byArts = [...multi].sort((a, b) => b.size - a.size || b.arts - a.arts);
-  $("tbl").innerHTML = byArts.map(g => `<tr><td>${esc(g.name)}</td><td>${g.size}</td><td>${g.arts}</td><td>${esc(g.members.map(n => n.name).join(", "))}</td></tr>`).join("");
-  addEventListener("claude:export", e => e.detail.setRows("#tbl", byArts.map(g => ({Group: g.name, Names: g.size, Reports: g.arts, Members: g.members.map(n => n.name).join(", "), "Disagrees with": g.conflict ? g.conflict.map(c => REF(c.ref)).join(", ") : ""}))));
 }
 
-// ---- layout ----
-const shown = k => k === "same" || k === "related" && $("showRel").checked || k === "apart" && $("showApart").checked;
+// ---- layout: one graph unit is one pixel at normal zoom, with y pointing up ----
+const radius = n => Math.min(13, 2.5 + Math.sqrt(n.reports) * 0.7);
+const at = p => ({x: p.x, y: H - p.y});
+const textWidth = (() => { const c = document.createElement("canvas").getContext("2d"), seen = new Map(); return (font, s) => { const k = font + s; if (!seen.has(k)) { c.font = font; seen.set(k, c.measureText(s).width); } return seen.get(k); }; })();
+const nameFont = () => `700 ${W < 700 ? 11 : 13}px ${FONT}`;
 
-// animate=false: compute the finished layout before drawing (page load). animate=true: show the physics (Replay).
-function assemble(animate) {
-  fa2?.kill();
-  clearSpread(true);
-  seed = 7;
-  graph.forEachNode((key, a) => { const t = rand() * 2 * Math.PI, r = 0.3 + rand() * 0.7; graph.mergeNodeAttributes(key, {x: Math.cos(t) * r * 100, y: Math.sin(t) * r * 100}); });
-  const settings = {...graphologyLibrary.layoutForceAtlas2.inferSettings(graph), linLogMode: true, outboundAttractionDistribution: false,
-    gravity: 0.25, scalingRatio: 12, barnesHutOptimize: true, slowDown: 2, edgeWeightInfluence: 1};
-  renderer.getCamera().setState({x: 0.5, y: 0.5, ratio: 1, angle: 0});
-  if (!animate || still) {
-    const t0 = performance.now();
-    graphologyLibrary.layoutForceAtlas2.assign(graph, {iterations: 700, settings, getEdgeWeight: "weight"});
-    tween(ringed(), 0);
-    tween(separated(), 0);
-    $("graph").dataset.layoutMs = Math.round(performance.now() - t0);
-    renderer.refresh();
-    return;
+// A group's ring at a dot scale: how big it is, and where each name sits around the centre.
+function ring(g, s) {
+  const r = g.members.map(n => radius(n) * s), gap = 4 * s, n = r.length;
+  if (n === 1) return {R: 0, reach: r[0], spots: [[0, 0]]};
+  if (n === 2) { const R = (r[0] + r[1] + gap) / 2; return {R, reach: R + Math.max(...r) + 5 * s + 1, spots: [[-R, 0], [R, 0]]}; }
+  const around = r.reduce((a, v) => a + 2 * v + gap, 0), R = around / (2 * Math.PI) * (n < 6 ? 1.3 : 1.12);
+  let turn = -Math.PI / 2;
+  const spots = r.map((v, i) => { if (i) turn += (r[i - 1] + v + gap) / around * 2 * Math.PI; return [Math.cos(turn) * R, Math.sin(turn) * R]; });
+  return {R, reach: R + Math.max(...r) + 5 * s + 1, spots};
+}
+
+// Fill the window: stretch the stored round layout into the stage's shape, then put each group, biggest first, in the
+// free spot nearest to where it wants to be. When they can't all fit, try again with smaller dots.
+function fit() {
+  motion++; animating = false;
+  W = box.clientWidth; H = box.clientHeight;
+  const ranked = [...groups].sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y));
+  ranked.forEach((g, i) => {
+    const far = Math.sqrt((i + 0.5) / ranked.length), turn = Math.atan2(g.y, g.x), c = Math.cos(turn), s = Math.sin(turn), k = far / Math.max(Math.abs(c), Math.abs(s));
+    g.want = {x: W / 2 + c * k * W / 2, y: H / 2 + s * k * H / 2};
+  });
+  // The best-known groups get room for their name. Other names show wherever they happen to fit.
+  const named = new Set(groups.filter(g => g.members.length > 1).sort((a, b) => !!b.split - !!a.split || b.reports - a.reports).slice(0, Math.floor(W * H / 16000)));
+  const stage = box.getBoundingClientRect();
+  fixed = [$("key"), $("more")].map(e => e.getBoundingClientRect()).filter(r => r.width).map(r => [r.left - stage.left - 5, r.top - stage.top - 5, r.right - stage.left + 5, r.bottom - stage.top + 5]);
+  const room = W * H - fixed.reduce((a, r) => a + (r[2] - r[0]) * (r[3] - r[1]), 0);
+  for (scale = 2; ; scale *= 0.96) {
+    const items = groups.map(g => ({g, r: ring(g, scale).reach + (g.members.length > 1 ? 2.5 : 2), half: named.has(g) ? textWidth(nameFont(), g.name) / 2 + 3 : 0}));
+    const used = items.reduce((a, i) => a + Math.PI * i.r * i.r + i.half * 32, 0);
+    if (used < room * 0.56 && pack(items) || scale < 0.2) break;
   }
-  settling = true;
-  fa2 = new graphologyLibrary.FA2Layout(graph, {settings, getEdgeWeight: "weight"});
-  fa2.start();
-  setTimeout(() => { fa2.stop(); settling = false; refresh(); tween(ringed(), 700, () => tween(separated(), 700, () => renderer.getCamera().animatedReset({duration: 600}))); }, LAYOUT_MS);
+  for (const g of groups) { const {R, spots} = ring(g, scale); g.R = R; g.members.forEach((n, i) => { n.home = {x: g.home.x + spots[i][0], y: g.home.y + spots[i][1]}; graph.setNodeAttribute(n.key, "size", radius(n) * scale); }); }
+  renderer.setCustomBBox({x: [0, W], y: [0, H]});
+  place(target);
+  renderer.resize(true);
+  recolor(false);
+  selected === null ? renderer.getCamera().setState({x: 0.5, y: 0.5, ratio: 1, angle: 0}) : aim(0);
 }
 
-// After the layout, treat each group as a circle and push overlapping circles apart, so group shapes don't cover each other.
-// Place each group's names evenly on a circle around the group's centre, in the order they already sit around it.
-function ringed() {
-  let xs = [], ys = [];
-  graph.forEachNode((k, a) => { xs.push(a.x); ys.push(a.y); });
-  const extent = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
-  const to = new Map();
-  for (const g of multi) {
-    const c = centroid(g.members), R = extent * Math.max(0.012, g.size * 0.0026);
-    const order = g.members.map(n => { const a = graph.getNodeAttributes(n.key); return [n, Math.atan2(a.y - c.y, a.x - c.x)]; }).sort((a, b) => a[1] - b[1]);
-    const start = order[0][1];
-    order.forEach(([n], i) => { const t = start + i / order.length * 2 * Math.PI; to.set(n.key, {x: c.x + Math.cos(t) * R, y: c.y + Math.sin(t) * R}); });
-  }
-  return to;
-}
-
-function separated() {
-  let xs = [], ys = [];
-  graph.forEachNode((k, a) => { xs.push(a.x); ys.push(a.y); });
-  const pad = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) * 0.012;
-  const cs = G.map(g => { const c = centroid(g.members); let r = 0; for (const n of g.members) { const a = graph.getNodeAttributes(n.key); r = Math.max(r, Math.hypot(a.x - c.x, a.y - c.y)); } return {g, x: c.x, y: c.y, x0: c.x, y0: c.y, r: r + pad}; });
-  for (let it = 0; it < 160; it++) {
-    let moved = false;
-    for (let i = 0; i < cs.length; i++) for (let j = i + 1; j < cs.length; j++) {
-      const a = cs[i], b = cs[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1e-6, min = a.r + b.r;
-      if (d >= min) continue;
-      const push = (min - d) / 2, ux = dx / d, uy = dy / d, wa = b.r / min, wb = a.r / min;
-      a.x -= ux * push * 2 * wa; a.y -= uy * push * 2 * wa; b.x += ux * push * 2 * wb; b.y += uy * push * 2 * wb;
-      moved = true;
+// Each item is a circle of radius r, with a name 2 * half wide and 16 high on top of it when half is set.
+function pack(items) {
+  const done = [], boxHits = (r, x, y, i) => {
+    const dx = Math.max(r[0] - x, 0, x - r[2]), dy = Math.max(r[1] - y, 0, y - r[3]);
+    return dx * dx + dy * dy < i.r * i.r || i.half > 0 && x - i.half < r[2] && r[0] < x + i.half && y - i.r - 16 < r[3] && r[1] < y - i.r;
+  };
+  const hits = (o, x, y, i) => (o.x - x) ** 2 + (o.y - y) ** 2 < (o.r + i.r) ** 2 || o.half > 0 && boxHits(o.name, x, y, i) || i.half > 0 && boxHits([x - i.half, y - i.r - 16, x + i.half, y - i.r], o.x, o.y, {r: o.r, half: 0});
+  for (const i of items.sort((a, b) => b.r * b.r + b.half * 16 - a.r * a.r - a.half * 16)) {
+    const side = Math.max(i.r, i.half) + 4, top = i.r + (i.half ? 16 : 0) + 4, keep = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+    const cx = keep(i.g.want.x, side, W - side), cy = keep(i.g.want.y, top, H - i.r - 4);
+    let last = null, found = false;
+    for (let far = 0, turn = 0; far < W + H; turn += Math.min(1, 5 / (far + 1)), far += Math.min(1, 5 / (far + 1)) * 0.8) {
+      const x = cx + Math.cos(turn) * far, y = cy + Math.sin(turn) * far;
+      if (x < side || x > W - side || y < top || y > H - i.r - 4) continue;
+      if (last && hits(last, x, y, i) || fixed.some(r => boxHits(r, x, y, i))) continue;
+      last = done.find(o => hits(o, x, y, i)) || null;
+      if (last) continue;
+      Object.assign(i, {x, y, name: [x - i.half, y - i.r - 16, x + i.half, y - i.r]});
+      done.push(i); i.g.home = {x, y}; found = true;
+      break;
     }
-    if (!moved) break;
+    if (!found) return false;
   }
-  const to = new Map();
-  for (const c of cs) for (const n of c.g.members) { const a = graph.getNodeAttributes(n.key); to.set(n.key, {x: a.x + c.x - c.x0, y: a.y + c.y - c.y0}); }
-  return to;
+  return true;
 }
 
-// ---- reducers: what each node and edge looks like in the current state ----
-function focus() {
-  const f = sel ?? hov;
-  if (f === null) return null;
-  const gs = new Set([f]);
-  for (const l of L) if (l.k !== "same" && shown(l.k)) { if (l.s.g === f) gs.add(l.t.g); if (l.t.g === f) gs.add(l.s.g); }
-  return {f, gs};
-}
-let F = null;
-function refresh() { F = focus(); renderer?.refresh({skipIndexation: true}); }
+// ---- movement ----
+const target = n => mode === "groups" ? n.group.home : n.home;
+function place(where) { graph.updateEachNodeAttributes((key, a) => { const p = at(where(names[+key.slice(1)])); a.x = p.x; a.y = p.y; return a; }, {attributes: ["x", "y"]}); }
 
-function live(g) { return (!$("onlyConf").checked || G[g].conflict) && (!F || F.gs.has(g)); }
-
-function nodeReducer(key, a) {
-  const g = G[a.g], on = live(a.g), single = g.size === 1;
-  const r = {...a, color: single ? C.mute : C.ink, labelColor: C.ink, zIndex: 1};
-  if (mode === "groups") {
-    const rep = g.rep.key === key;
-    r.size = rep ? Math.min(24, 4 + Math.sqrt(g.arts) * 1.05) * SHRINK : 0.1;
-    r.label = rep ? g.name : "";
-    r.zIndex = rep ? 2 : 0;
-    if (rep && g.conflict) r.color = C.acc;
-  }
-  if (!on) { r.color = mix(r.color, C.panel, 0.85); r.label = ""; r.zIndex = 0; }
-  else if (F && a.g === F.f) { r.forceLabel = mode === "names" ? true : r.label !== ""; r.zIndex = 3; }
-  return r;
-}
-
-function edgeReducer(key, a) {
-  const [s, t] = graph.extremities(key), gs = graph.getNodeAttribute(s, "g"), gt = graph.getNodeAttribute(t, "g");
-  const r = {...a};
-  if (!shown(a.k)) return {...r, hidden: true};
-  if (a.k === "same") {
-    if (mode === "groups") return {...r, hidden: true};
-    if (settling) return {...r, color: mix(C.ink, C.panel, 0.75)};
-    return F && F.f === gs ? {...r, color: mix(C.ink, C.panel, 0.45), size: 1, zIndex: 2} : {...r, hidden: true};
-  }
-  const base = a.k === "related" ? C.rel : C.dot;
-  if (F) return gs === F.f || gt === F.f ? {...r, color: base, size: 1.5, zIndex: 3} : {...r, hidden: true};
-  if (!live(gs) || !live(gt)) return {...r, hidden: true};
-  return {...r, color: mix(base, C.panel, settling ? 0.85 : 0.65)};
-}
-
-// ---- overlay: group shapes under the graph, group names over it ----
-function layer(id, below) {
-  const c = document.createElement("canvas");
-  c.id = id; c.className = "layer";
-  below ? $("graph").prepend(c) : $("graph").append(c);
-  return c;
-}
-
-function hull(pts) {
-  pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
-  const lo = [], up = [];
-  for (const p of pts) { while (lo.length > 1 && cross(lo.at(-2), lo.at(-1), p) <= 0) lo.pop(); lo.push(p); }
-  for (const p of pts.reverse()) { while (up.length > 1 && cross(up.at(-2), up.at(-1), p) <= 0) up.pop(); up.push(p); }
-  return lo.slice(0, -1).concat(up.slice(0, -1));
-}
-
-let shapes = [];
-function drawOverlay(under, over) {
-  const box = $("graph"), W = box.clientWidth, H = box.clientHeight, dpr = devicePixelRatio || 1;
-  for (const c of [under, over]) if (c.width !== W * dpr || c.height !== H * dpr) { c.width = W * dpr; c.height = H * dpr; }
-  const u = under.getContext("2d"), o = over.getContext("2d");
-  u.setTransform(dpr, 0, 0, dpr, 0, 0); o.setTransform(dpr, 0, 0, dpr, 0, 0);
-  u.clearRect(0, 0, W, H); o.clearRect(0, 0, W, H);
-  if (mode !== "names") { shapes = []; return; }
-  const ratio = renderer.getCamera().ratio, limit = Math.min(W, H) * 0.45;
-  shapes = [];
-  for (const g of multi) {
-    const pts = [];
-    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-    for (const n of g.members) {
-      const a = graph.getNodeAttributes(n.key), v = renderer.graphToViewport(a), r = a.size / Math.sqrt(ratio) + 8;
-      x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y - r); y1 = Math.max(y1, v.y);
-      for (let k = 0; k < 10; k++) pts.push([v.x + Math.cos(k * Math.PI / 5) * r, v.y + Math.sin(k * Math.PI / 5) * r]);
-    }
-    if (Math.hypot(x1 - x0, y1 - y0) > limit) continue;
-    const h = hull(pts), on = live(g.i), hot = F && F.f === g.i;
-    shapes.push({g: g.i, h, cx: (x0 + x1) / 2, top: y0, arts: g.arts});
-    u.beginPath();
-    for (let k = 0; k < h.length; k++) {
-      const p = h[k], q = h[(k + 1) % h.length], m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
-      k === 0 ? u.moveTo(m[0], m[1]) : u.quadraticCurveTo(p[0], p[1], m[0], m[1]);
-    }
-    const p0 = h[0], m0 = [(p0[0] + h[1 % h.length][0]) / 2, (p0[1] + h[1 % h.length][1]) / 2];
-    u.quadraticCurveTo(h[0][0], h[0][1], m0[0], m0[1]);
-    u.closePath();
-    const col = g.conflict ? C.acc : C.ink, f = on ? 1 : 0.25;
-    u.fillStyle = alpha(col, (g.conflict ? 0.15 : 0.07) * f * (hot ? 1.6 : 1));
-    u.strokeStyle = alpha(col, (g.conflict ? 0.75 : 0.2) * f);
-    u.lineWidth = hot ? 2 : 1.2;
-    u.fill(); u.stroke();
-  }
-  // Group names: biggest groups first, skip any that would overlap one already placed.
-  o.font = "700 13px Schibsted Grotesk, system-ui, sans-serif";
-  o.textAlign = "center"; o.lineJoin = "round";
-  const placed = [];
-  for (const s of [...shapes].sort((a, b) => b.arts - a.arts)) {
-    if (!live(s.g) || F && F.f === s.g) continue;
-    const name = G[s.g].name, w = o.measureText(name).width + 8, rect = [s.cx - w / 2, s.top - 18, w, 16];
-    if (placed.some(p => rect[0] < p[0] + p[2] && p[0] < rect[0] + rect[2] && rect[1] < p[1] + p[3] && p[1] < rect[1] + rect[3])) continue;
-    placed.push(rect);
-    o.lineWidth = 4; o.strokeStyle = C.panel; o.strokeText(name, s.cx, s.top - 5);
-    o.fillStyle = C.ink; o.fillText(name, s.cx, s.top - 5);
-  }
-}
-
-function inside(h, x, y) {
-  let c = false;
-  for (let i = 0, j = h.length - 1; i < h.length; j = i++) if ((h[i][1] > y) !== (h[j][1] > y) && x < (h[j][0] - h[i][0]) * (y - h[i][1]) / (h[j][1] - h[i][1]) + h[i][0]) c = !c;
-  return c;
-}
-const hullAt = (x, y) => { const s = shapes.filter(s => inside(s.h, x, y)).sort((a, b) => G[a.g].size - G[b.g].size)[0]; return s ? s.g : null; };
-
-// ---- motion helpers ----
-function tween(targets, ms, done) {
-  const from = new Map([...targets.keys()].map(k => [k, graph.getNodeAttributes(k)]).map(([k, a]) => [k, {x: a.x, y: a.y}]));
-  if (still || !ms) { for (const [k, t] of targets) graph.mergeNodeAttributes(k, t); done?.(); return; }
-  const t0 = performance.now();
+function moveHome(ms) {
+  const mine = ++motion, from = names.map(n => at(graph.getNodeAttributes(n.key))), began = performance.now();
+  animating = false;
+  if (still) ms = 0;
   const step = now => {
-    const p = Math.min(1, (now - t0) / ms), e = p < 0.5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2;
-    for (const [k, t] of targets) { const f = from.get(k); graph.mergeNodeAttributes(k, {x: f.x + (t.x - f.x) * e, y: f.y + (t.y - f.y) * e}); }
-    p < 1 ? requestAnimationFrame(step) : done?.();
+    if (mine !== motion) return;
+    const p = ms ? Math.min(1, Math.max(0, now - began) / ms) : 1, e = p < 0.5 ? 2 * p * p : 1 - (2 - 2 * p) ** 2 / 2;
+    place(n => { const f = from[n.i], t = target(n); return {x: f.x + (t.x - f.x) * e, y: f.y + (t.y - f.y) * e}; });
+    if (p < 1) requestAnimationFrame(step);
+  };
+  step(began);
+}
+
+// Throw every name across the window, then let each group's springs pull its names back into their ring.
+function animate() {
+  clear();
+  if (still) return;
+  const mine = ++motion, OUT = 650, SPREAD = 1500, STIFF = 30, DAMP = 6.5, STEP = 1 / 120;
+  const from = names.map(n => at(graph.getNodeAttributes(n.key))), out = names.map(() => ({x: W * (0.04 + Math.random() * 0.92), y: H * (0.04 + Math.random() * 0.92)}));
+  const wait = groups.map(() => Math.random() * SPREAD), pos = out.map(p => ({...p, vx: 0, vy: 0}));
+  animating = true; recolor();
+  let began = null, done = 0;
+  const step = now => {
+    if (mine !== motion) return;
+    began ??= now;
+    const t = now - began;
+    if (t < OUT) { const p = t / OUT, e = 1 - (1 - p) ** 3; place(n => ({x: from[n.i].x + (out[n.i].x - from[n.i].x) * e, y: from[n.i].y + (out[n.i].y - from[n.i].y) * e})); return requestAnimationFrame(step); }
+    let moving = false;
+    for (; done < (t - OUT) / 1000; done += STEP) {
+      moving = false;
+      for (const n of names) {
+        const p = pos[n.i], h = n.home;
+        if (done * 1000 < wait[n.group.i]) { moving = true; continue; }
+        p.vx += ((h.x - p.x) * STIFF - p.vx * DAMP) * STEP; p.vy += ((h.y - p.y) * STIFF - p.vy * DAMP) * STEP;
+        p.x += p.vx * STEP; p.y += p.vy * STEP;
+        if (Math.abs(h.x - p.x) + Math.abs(h.y - p.y) + (Math.abs(p.vx) + Math.abs(p.vy)) * 0.1 > 0.6) moving = true;
+      }
+    }
+    place(n => pos[n.i]);
+    if (moving || !done) return requestAnimationFrame(step);
+    animating = false; place(target); recolor();
   };
   requestAnimationFrame(step);
 }
-const centroid = ms => { let x = 0, y = 0; for (const n of ms) { const a = graph.getNodeAttributes(n.key); x += a.x; y += a.y; } return {x: x / ms.length, y: y / ms.length}; };
 
-function frameNodes(keys, fill = 0.55, ms = 700) {
-  const box = $("graph"), W = box.clientWidth, H = box.clientHeight, cam = renderer.getCamera();
-  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-  for (const k of keys) { const v = renderer.graphToViewport(graph.getNodeAttributes(k)); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
-  const pr = $("panel").hidden ? null : $("panel").getBoundingClientRect(), side = pr && W > 700;
-  const dx = side ? (pr.width + 12) / 2 : 0, dy = pr && !side ? (pr.height + 8) / 2 : 0;
-  const scale = Math.max((x1 - x0 + 1) / ((W - 2 * dx) * fill), (y1 - y0 + 1) / ((H - 2 * dy) * fill), 0.04);
-  const ratio = Math.max(0.03, Math.min(3, cam.ratio * scale)), k = ratio / cam.ratio;
-  const mid = {x: (x0 + x1) / 2, y: (y0 + y1) / 2};
-  const c0 = renderer.viewportToFramedGraph(mid), c1 = renderer.viewportToFramedGraph({x: mid.x + dx, y: mid.y + dy});
-  cam.animate({x: c0.x + (c1.x - c0.x) * k, y: c0.y + (c1.y - c0.y) * k, ratio}, {duration: still ? 0 : ms});
+// ---- camera ----
+function look(p, ratio, ms) {
+  // Centre on the part of the stage that the panel leaves free.
+  const f = free(), x = p.x - (f.x - W / 2) * ratio, y = p.y - (f.y - H / 2) * ratio, m = Math.max(W, H);
+  const to = {x: 0.5 + (x - W / 2) / m, y: 0.5 + (H / 2 - y) / m, ratio, angle: 0};
+  still || !ms ? renderer.getCamera().setState(to) : renderer.getCamera().animate(to, {duration: ms});
+}
+const whole = ms => { $("panel").hidden = true; look({x: W / 2, y: H / 2}, 1, ms); };
+function free() {
+  if ($("panel").hidden) return {x: W / 2, y: H / 2, w: W, h: H};
+  const p = $("panel").getBoundingClientRect(), side = W > 700, w = side ? W - p.width - 12 : W, h = side ? H : H - p.height - 8;
+  return {x: w / 2, y: h / 2, w, h};
+}
+function aim(ms = 700) {
+  const g = groups[selected], f = free(), n = g.members.length;
+  if (n > 1 && mode === "names") return look(g.home, Math.max(0.12, Math.min(1, g.R / Math.min(0.3 * Math.min(f.w, f.h), Math.max(70, n * 9)))), ms);
+  // One dot on its own means little, so show it with the names it is linked to.
+  const spots = [g.home, ...neighbours(selected).map(i => groups[i].home)], xs = spots.map(p => p.x), ys = spots.map(p => p.y);
+  const w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);
+  look({x: Math.min(...xs) + w / 2, y: Math.min(...ys) + h / 2}, Math.min(1, Math.max(0.3, w / (f.w * 0.6), h / (f.h * 0.6))), ms);
 }
 
-// Spread a selected group on a ring so every name can carry its label.
-function spreadGroup(g) {
-  clearSpread(false);
-  const grp = G[g];
-  if (mode !== "names" || grp.size < 3) return;
-  const c = centroid(grp.members), saved = new Map(), ring = new Map();
-  let xs = [], ys = [];
-  graph.forEachNode((k, a) => { xs.push(a.x); ys.push(a.y); });
-  const extent = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
-  const R = extent * Math.max(0.025, grp.size * 0.0045);
-  const order = [...grp.members].map(n => { const a = graph.getNodeAttributes(n.key); saved.set(n.key, {x: a.x, y: a.y}); return [n, Math.atan2(a.y - c.y, a.x - c.x)]; }).sort((a, b) => a[1] - b[1]);
-  order.forEach(([n], i) => { const t = i / order.length * 2 * Math.PI; ring.set(n.key, {x: c.x + Math.cos(t) * R, y: c.y + Math.sin(t) * R}); });
-  spread = {g, saved};
-  tween(ring, 500, () => frameNodes([...ring.keys()], 0.45));
+// ---- what each dot and line looks like now ----
+const between = l => l.s.group !== l.t.group;
+const neighbours = g => [...new Set(links.filter(l => l.kind !== "same" && between(l) && (l.s.group.i === g || l.t.group.i === g)).map(l => l.s.group.i === g ? l.t.group.i : l.s.group.i))];
+function recolor(draw = true) {
+  const g = selected ?? hovered;
+  focus = g === null ? null : {g, with: new Set([g, ...neighbours(g)])};
+  if (draw) renderer.refresh({skipIndexation: true});
 }
-function clearSpread(now) {
-  if (!spread) return;
-  const back = spread.saved;
-  spread = null;
-  tween(back, now ? 0 : 400);
+const lit = g => focus ? focus.with.has(g.i) : !onlySplit() || !!g.split;
+
+function nodeReducer(key, a) {
+  const n = names[+key.slice(1)], g = n.group, on = lit(g), lone = g.members.length === 1;
+  let color = lone ? C.dot : C.ink, size = a.size;
+  if (mode === "groups") { size = n === g.top ? Math.min(20, 3.5 + Math.sqrt(g.reports) * 0.95) * scale : 0.1; if (g.split) color = C.acc; }
+  return {...a, size, color: on ? color : mix(color, C.panel, 0.85), zIndex: focus && focus.g === g.i ? 3 : on ? 1 : 0};
+}
+function edgeReducer(key, a) {
+  const {link: l} = a, mine = focus && (l.s.group.i === focus.g || l.t.group.i === focus.g);
+  if (l.kind === "same") {
+    if (mode === "groups" || !(animating || mine)) return {hidden: true};
+    return {color: mix(C.ink, C.panel, animating ? 0.72 : 0.6), size: 1, zIndex: 1};
+  }
+  if (focus) return mine ? {color: C.rel, size: 1.5, zIndex: 2} : {hidden: true};
+  if (animating || !showRelated() || !lit(l.s.group) || !lit(l.t.group)) return {hidden: true};
+  return {color: mix(C.rel, C.panel, 0.68), size: 1};
+}
+
+// ---- ring shapes under the dots, names over them ----
+function layer(id, below) { const c = document.createElement("canvas"); c.id = id; c.className = "layer"; below ? box.prepend(c) : box.append(c); return c; }
+function hull(pts) {
+  if (pts.length < 3) return pts;
+  pts = [...pts].sort((a, b) => a.x - b.x || a.y - b.y);
+  const cross = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x), half = ps => { const h = []; for (const p of ps) { while (h.length > 1 && cross(h.at(-2), h.at(-1), p) <= 0) h.pop(); h.push(p); } h.pop(); return h; };
+  return half(pts).concat(half(pts.reverse()));
+}
+let shapes = [], dots = [];
+function draw() {
+  const dpr = devicePixelRatio || 1, ratio = renderer.getCamera().ratio, grow = 1 / Math.sqrt(ratio);
+  for (const c of [under, over]) if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+  const u = under.getContext("2d"), o = over.getContext("2d");
+  for (const c of [u, o]) { c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H); }
+  dots = names.map(n => { const v = renderer.graphToViewport(graph.getNodeAttributes(n.key)); return {n, x: v.x, y: v.y, r: renderer.getNodeDisplayData(n.key).size * grow}; });
+  shapes = [];
+  if (mode === "names") for (const g of groups) if (g.members.length > 1) {
+    const mine = g.members.map(n => dots[n.i]), xs = mine.map(p => p.x), ys = mine.map(p => p.y);
+    const wide = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) * ratio / (2 * g.R), shown = Math.min(1, Math.max(0, 2.6 - wide));
+    if (!shown) continue;
+    const pad = Math.max(...mine.map(p => p.r)) + (5 * scale + 1) * grow, round = mine.length > 2 && wide < 1.02;
+    // A ring at rest is a circle: one point padded by its radius. While its names are still moving it is their outline.
+    const c = round ? renderer.graphToViewport(at(g.home)) : null;
+    const s = {g, h: round ? [c] : hull(mine), pad: round ? g.R / ratio + pad : pad, x: c ? c.x : (Math.min(...xs) + Math.max(...xs)) / 2, y: c ? c.y : (Math.min(...ys) + Math.max(...ys)) / 2, shown};
+    s.wide = c ? 0 : Math.max(...xs) - Math.min(...xs); s.top = c ? c.y - s.pad : Math.min(...ys) - pad; s.bottom = c ? c.y + s.pad : Math.max(...ys) + pad;
+    shapes.push(s);
+    const hot = focus?.g === g.i, on = lit(g) ? shown : shown * 0.25, col = g.split ? C.acc : C.ink;
+    u.beginPath();
+    if (round) u.arc(c.x, c.y, s.pad, 0, 7); else s.h.forEach((p, i) => { const a = s.h.at(i - 1), b = s.h[(i + 1) % s.h.length]; u.arc(p.x, p.y, s.pad, Math.atan2(p.y - a.y, p.x - a.x) - Math.PI / 2, Math.atan2(b.y - p.y, b.x - p.x) - Math.PI / 2); });
+    u.closePath();
+    u.fillStyle = alpha(col, (g.split ? 0.15 : 0.07) * on * (hot ? 1.5 : 1)); u.strokeStyle = alpha(col, (g.split ? 0.75 : 0.22) * on); u.lineWidth = hot ? 2 : 1.2;
+    u.fill(); u.stroke();
+  }
+  if (focus) {
+    u.setLineDash([5, 5]); u.strokeStyle = C.dot; u.lineWidth = 1.4;
+    for (const l of links) if (l.kind === "apart" && between(l) && (l.s.group.i === focus.g || l.t.group.i === focus.g)) { const a = dots[l.s.i], b = dots[l.t.i]; u.beginPath(); u.moveTo(a.x, a.y); u.lineTo(b.x, b.y); u.stroke(); }
+    u.setLineDash([]);
+  }
+  drawNames(o, ratio);
+}
+
+// Every name on the graph goes through write(), which never lets two overlap or lets one cover another group's dots.
+function drawNames(o, ratio) {
+  const taken = [...fixed];
+  const write = (text, x, y, {font, color = C.ink, align = "center", own = null, dot = null, force = false}) => {
+    const w = textWidth(font, text), h = 14, left = align === "center" ? x - w / 2 : align === "left" ? x : x - w;
+    if (left + w < 0 || left > W || y < 0 || y > H + h) return true;
+    if (!force) {
+      if (left < 2 || left + w > W - 2 || y - h < 2) return false;
+      if (taken.some(t => left - 3 < t[2] && t[0] < left + w + 3 && y - h + 2 < t[3] && t[1] < y + 3)) return false;
+      if (shapes.some(s => s.g !== own && s.bottom > y - h + 6 && s.top < y - 2 && Math.abs(s.x - x) < s.pad + s.wide / 2 + w && Math.max(left - s.x - s.wide / 2, s.x - s.wide / 2 - left - w, 0) ** 2 + Math.max(y - h - s.y, s.y - y, 0) ** 2 < (s.pad - 3) ** 2)) return false;
+      if (dots.some(d => (dot ? d !== dot : d.n.group !== own) && (mode === "names" || d.n === d.n.group.top) && d.x + d.r > left && d.x - d.r < left + w && d.y + d.r > y - h + 3 && d.y - d.r < y + 2)) return false;
+    }
+    taken.push([left, y - h + 2, left + w, y + 3]);
+    o.font = font; o.textAlign = "left"; o.lineJoin = "round"; o.lineWidth = 4; o.strokeStyle = C.panel; o.fillStyle = color;
+    o.strokeText(text, left, y); o.fillText(text, left, y);
+    return true;
+  };
+  const bold = nameFont(), plain = `500 ${W < 700 ? 12 : 13}px ${FONT}`;
+  const chosen = focus && mode === "names" ? shapes.find(s => s.g.i === focus.g) : null;
+  if (chosen && ringNames(o, chosen, plain, write)) { /* every name is on show around its ring */ }
+  const order = [...shapes].filter(s => lit(s.g) && s.shown > 0.6 && !(s === chosen && chosen.named)).sort((a, b) => (b === chosen) - (a === chosen) || !!b.g.split - !!a.g.split || b.g.reports - a.g.reports);
+  for (const s of order) write(s.g.name, s.x, s.top - 4, {font: bold, own: s.g}) || write(s.g.name, s.x, s.bottom + 13, {font: bold, own: s.g});
+  // Dots with a name of their own: lone names that many reports mention, everything once you zoom in, and one dot per group.
+  const own = mode === "groups" ? dots.filter(d => d.n === d.n.group.top) : dots.filter(d => (d.n.group.members.length === 1 || ratio < 0.45) && !(chosen?.named && d.n.group === chosen.g));
+  for (const d of own.sort((a, b) => b.r - a.r)) {
+    const g = d.n.group, near = focus?.with.has(g.i);
+    if (animating || !lit(g) || !(near || ratio < 0.45 || mode === "groups" || d.n.reports >= 40)) continue;
+    const text = mode === "groups" ? g.name : d.n.name, style = {font: mode === "groups" && g.members.length > 1 ? bold : plain, color: g.members.length === 1 ? C.mute : C.ink, own: g, dot: d};
+    write(text, d.x + d.r + 4, d.y + 4, {...style, align: "left"}) || write(text, d.x - d.r - 4, d.y + 4, {...style, align: "right"}) || write(text, d.x, d.y - d.r - 7, style) || write(text, d.x, d.y + d.r + 15, style);
+  }
+}
+
+// Names in two columns outside the ring, each joined to its dot. Only when the ring is tall enough to hold them.
+function ringNames(o, s, font, write) {
+  const line = 16, mine = s.g.members.map(n => dots[n.i]), sides = [mine.filter(d => d.x < s.x), mine.filter(d => d.x >= s.x)];
+  const reach = (s.bottom - s.top) / 2;
+  s.named = selected === s.g.i || Math.max(...sides.map(x => x.length)) * line < reach * 2;
+  if (!s.named) return false;
+  sides.forEach((side, right) => {
+    side.sort((a, b) => a.y - b.y);
+    const ys = side.map(d => d.y);
+    for (let i = 1; i < ys.length; i++) ys[i] = Math.max(ys[i], ys[i - 1] + line);
+    const shift = side.reduce((a, d, i) => a + d.y - ys[i], 0) / (side.length || 1);
+    side.forEach((d, i) => {
+      const y = ys[i] + shift, off = Math.min(Math.abs(y - s.y), reach), edge = Math.sqrt(reach * reach - off * off) + 12, w = textWidth(font, d.n.name);
+      const x = right ? Math.min(s.x + edge, W - w - 6) : Math.max(s.x - edge, w + 6), dim = onlyName !== null && onlyName !== d.n.i;
+      o.beginPath(); o.moveTo(d.x + (right ? d.r : -d.r), d.y); o.lineTo(x + (right ? -4 : 4), y); o.strokeStyle = alpha(C.ink, 0.25); o.lineWidth = 1; o.stroke();
+      write(d.n.name, x, y + 4, {font, color: dim ? C.dot : C.ink, align: right ? "left" : "right", force: true});
+    });
+  });
+  return true;
+}
+
+function shapeAt(x, y) {
+  const near = (h, pad) => {
+    let inside = h.length > 2, best = Infinity;
+    h.forEach((a, i) => {
+      const b = h[(i + 1) % h.length], dx = b.x - a.x, dy = b.y - a.y, t = Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+      best = Math.min(best, Math.hypot(a.x + dx * t - x, a.y + dy * t - y));
+      if (dx * (y - a.y) - dy * (x - a.x) < 0) inside = false;
+    });
+    return inside || best <= pad;
+  };
+  return shapes.find(s => near(s.h, s.pad))?.g.i ?? null;
+}
+
+// ---- panel ----
+const sourceLink = ([name, a]) => { const label = SOURCE[name] || name; return a === null ? esc(label) : `<a href="${esc(articles[a][0])}" target="_blank" rel="noopener" title="${esc(articles[a][1])}">${esc(label)}${articles[a][2] ? ", " + articles[a][2] : ""}</a>`; };
+const list = items => items.length < 2 ? items.join("") : items.slice(0, -1).join(", ") + " and " + items.at(-1);
+function claim(l) {
+  const said = `<b>${esc(l.s.name)} ${SAYS[l.kind]} ${esc(l.t.name)}</b>`, [first, ...rest] = l.sources;
+  if (!l.quote) return `<li>${said}<br><small>Listed by ${list(l.sources.map(sourceLink))}, with no sentence to quote</small></li>`;
+  return `<li>${said}<q>${esc(l.quote)}</q><small>${sourceLink(first)}${rest.length ? `. Also ${list(rest.map(sourceLink))}` : ""}</small></li>`;
+}
+// A link that joins names ATT&CK files under different groups is the reason for the disagreement.
+const joins = (g, l) => { const inside = n => new Set(g.split.flatMap(([, ms], i) => ms.includes(n.name) ? [i] : [])), a = inside(l.s), b = inside(l.t); return a.size > 0 && b.size > 0 && ![...a].some(i => b.has(i)); };
+function writePanel() {
+  const g = groups[selected], one = g.members.length === 1, about = links.filter(l => (l.s.group === g || l.t.group === g) && (onlyName === null || l.s.i === onlyName || l.t.i === onlyName));
+  const quoted = ls => ls.sort((a, b) => !a.quote - !b.quote), same = quoted(about.filter(l => l.kind === "same")), bridge = g.split ? same.filter(l => joins(g, l)) : [];
+  const part = (title, ls) => ls.length ? `<h3>${title} (${ls.length})</h3><ul class="ev">${ls.map(claim).join("")}</ul>` : "";
+  $("panel").innerHTML = `<div class="phead"><div><h2>${esc(g.name)}</h2><p class="sub">${one ? "Not matched to a group" : plural(g.members.length, "name")} · ${plural(g.reports, "report")}</p></div><button type="button" data-close aria-label="Close">✕</button></div>`
+    + (g.split ? `<div class="note"><p>ATT&amp;CK lists these names as ${g.split.length} separate groups.</p>${g.split.map(([ref, ms]) => `<p><b>${esc(ref)}</b>${ms.filter(m => m !== ref).length ? ": " + esc(ms.filter(m => m !== ref).join(", ")) : ""}</p>`).join("")}</div>` : "")
+    + (one ? "" : `<ul class="chips" aria-label="Show the evidence for one name">${[...g.members].sort((a, b) => b.reports - a.reports).map(n => `<li><button type="button" data-name="${n.i}" aria-pressed="${n.i === onlyName}">${esc(n.name)}</button></li>`).join("")}</ul>`)
+    + part("Why OPTIC joins what ATT&amp;CK splits", bridge) + part("Same group", same.filter(l => !bridge.includes(l))) + part("Related", quoted(about.filter(l => l.kind === "related"))) + part("Vendor found no link", about.filter(l => l.kind === "apart"));
 }
 
 // ---- interaction ----
 function choose(g) {
-  if (g === sel && g !== null) return;
-  sel = g;
-  refresh();
-  if (g === null) { clearSpread(false); $("panel").hidden = true; return; }
-  const grp = G[g], ids = new Set(grp.members.map(n => n.i));
-  const ev = L.filter(l => ids.has(l.s.i) || ids.has(l.t.i));
-  const order = ["same", "related", "apart"];
-  ev.sort((a, b) => order.indexOf(a.k) - order.indexOf(b.k));
-  $("panel").hidden = false;
-  $("panel").innerHTML = `<button id="close" class="ghost" type="button" aria-label="Close">✕</button><h2>${esc(grp.name)}</h2><p class="sub">${grp.size} name${grp.size === 1 ? "" : "s"} · ${grp.arts} reports mention them</p>`
-    + (grp.conflict ? `<p class="note">${grp.conflict.map(c => `${esc(REF(c.ref))} keeps these apart: ${c.parts.map(p => esc(p.join(", "))).join(" | ")}`).join("<br>")}</p>` : "")
-    + `<ul class="chips">${[...grp.members].sort((a, b) => b.arts - a.arts).map(n => `<li>${esc(n.name)}</li>`).join("")}</ul>`
-    + `<ul class="ev">${ev.map(l => `<li><span class="k ${l.k}">${esc(l.s.name)} ${KIND[l.k]} ${esc(l.t.name)}</span><br><small>${esc(l.src.map(REF).join(", "))}</small>${l.q ? `<q>${esc(l.q)}</q>` : ""}</li>`).join("")}</ul>`;
-  $("panel").scrollTop = 0;
-  if (mode === "names" && grp.size >= 3) spreadGroup(g);
-  else { clearSpread(false); frameNodes(mode === "names" ? grp.members.map(n => n.key) : [...F.gs].map(i => G[i].rep.key), 0.5); }
+  if (animating) moveHome(0);
+  if (g === null) return close();
+  selected = g; onlyName = null; hideTip();
+  $("panel").hidden = false; writePanel(); $("panel").scrollTop = 0;
+  recolor(); aim();
+}
+// Picking a group moves the view to it, so closing it brings the whole picture back.
+function close() { if (selected !== null) { $("q").value = ""; whole(500); } clear(); }
+function clear() { selected = hovered = onlyName = null; $("panel").hidden = true; hideTip(); recolor(); }
+function hover(g) { if (g !== hovered) { hovered = g; if (selected === null) recolor(); } }
+function hideTip() { $("tip").style.opacity = 0; }
+function tip(x, y, html) { const t = $("tip"); t.innerHTML = html; const w = t.offsetWidth, h = t.offsetHeight; t.style.left = (x + 18 + w > W ? x - 18 - w : x + 18) + "px"; t.style.top = Math.min(H - h - 6, Math.max(6, y + 18)) + "px"; t.style.opacity = 1; }
+function describe(g, n) {
+  const m = [...g.members].sort((a, b) => b.reports - a.reports), more = m.length - 6;
+  if (m.length === 1) return `<b>${esc(g.name)}</b><br>Not matched to a group<br>${plural(g.reports, "report")}`;
+  return `<b>${esc(n ? n.name : g.name)}</b><br>${n ? `${plural(n.reports, "report")}. In ${esc(g.name)}, with ${plural(m.length, "name")}` : `${plural(m.length, "name")}, ${plural(g.reports, "report")}<br>${esc(m.slice(0, 6).map(x => x.name).join(", "))}${more > 0 ? ` and ${more} more` : ""}`}${g.split ? "<br>ATT&amp;CK splits this group" : ""}`;
 }
 
-function setMode(m) {
-  if (m === mode) return;
-  fa2?.kill(); settling = false;
-  sel = null; hov = null; clearSpread(true);
-  choose(null);
-  if (m === "groups") {
-    const to = new Map();
-    for (const n of N) { const a = graph.getNodeAttributes(n.key); graph.setNodeAttribute(n.key, "home", {x: a.x, y: a.y}); }
-    for (const g of G) { const c = centroid(g.members); for (const n of g.members) to.set(n.key, c); }
-    mode = "groups"; refresh();
-    tween(to, 700);
-  } else {
-    const to = new Map(N.map(n => [n.key, graph.getNodeAttribute(n.key, "home")]));
-    mode = "names"; refresh();
-    tween(to, 700);
-  }
-  document.querySelector(".legend").dataset.mode = m;
-  renderer.getCamera().animatedReset({duration: still ? 0 : 700});
+const flat = s => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+let hits = [], active = 0;
+function search() {
+  const v = flat($("q").value), rank = n => { const f = flat(n.name); return f === v ? 0 : f.startsWith(v) ? 1 : 2; };
+  hits = v ? names.filter(n => flat(n.name).includes(v)).sort((a, b) => rank(a) - rank(b) || b.reports - a.reports) : [];
+  active = 0;
+  const extra = hits.length - 8;
+  $("hits").innerHTML = hits.length ? hits.slice(0, 8).map((n, i) => `<li role="option" id="hit${i}" data-i="${i}" aria-selected="${i === 0}">${esc(n.name)}<small>${n.group.members.length > 1 ? (n.name === n.group.name ? plural(n.group.members.length, "name") : `In ${esc(n.group.name)}`) : "Not matched to a group"}</small></li>`).join("") + (extra > 0 ? `<li><small>${extra} more. Keep typing to narrow it down.</small></li>` : "") : `<li>No name matches “${esc($("q").value.trim())}”.</li>`;
+  show(!!v);
 }
-
-function tipAt(x, y, html) {
-  const t = $("tip"), W = $("graph").clientWidth;
-  t.innerHTML = html;
-  t.style.left = Math.min(x + 14, W - 270) + "px"; t.style.top = Math.max(y - 60, 6) + "px"; t.style.opacity = 1;
-}
-function tipNode(key) {
-  const n = N[+key.slice(1)], v = renderer.graphToViewport(graph.getNodeAttributes(key)), g = n.group;
-  if (mode === "groups") return tipAt(v.x, v.y, tipGroupHtml(g));
-  tipAt(v.x, v.y, `<b>${esc(n.name)}</b><br>${g.size > 1 ? `In ${esc(g.name)} (${g.size} names)` : "No other name for this group"}<br>${n.arts} report${n.arts === 1 ? "" : "s"}`);
-}
-const tipGroupHtml = g => `<b>${esc(g.name)}</b><br>${g.size} name${g.size === 1 ? "" : "s"} · ${g.arts} reports${g.conflict ? "<br>Disagrees with " + esc(g.conflict.map(c => REF(c.ref)).join(" and ")) : ""}`;
-const tipGroup = (e, g) => tipAt(e.x, e.y, tipGroupHtml(g));
+function show(open) { $("hits").hidden = !open; $("q").setAttribute("aria-expanded", open); }
+function pick(i) { const n = hits[i]; if (!n) return; $("q").value = n.name; show(false); choose(n.group.i); }
+function closeOptions() { $("options").classList.remove("open"); $("optionsBtn").setAttribute("aria-expanded", false); }
 
 function bind() {
-  $("q").addEventListener("change", e => { const v = e.target.value.trim().toLowerCase(); const n = N.find(m => m.name.toLowerCase() === v) || N.find(m => m.name.toLowerCase().includes(v)); if (v && n) choose(n.g); });
-  for (const id of ["showRel", "showApart", "onlyConf"]) $(id).addEventListener("change", refresh);
-  $("collapse").addEventListener("change", e => setMode(e.target.checked ? "groups" : "names"));
-  $("replay").addEventListener("click", () => { $("collapse").checked = false; if (mode === "groups") { mode = "names"; document.querySelector(".legend").dataset.mode = "names"; } sel = null; choose(null); assemble(true); });
-  $("reset").addEventListener("click", () => { choose(null); $("q").value = ""; renderer.getCamera().animatedReset({duration: still ? 0 : 600}); });
-  const pickConf = e => { const li = e.target.closest("li[data-g]"); if (li) { choose(+li.dataset.g); $("app").scrollIntoView({behavior: still ? "auto" : "smooth"}); } };
-  $("conf").addEventListener("click", pickConf);
-  $("conf").addEventListener("keydown", e => { if (e.key === "Enter") pickConf(e); });
-  addEventListener("keydown", e => { if (e.key === "Escape") { choose(null); $("toggles").classList.remove("open"); } });
-  $("panel").addEventListener("click", e => { if (e.target.id === "close") choose(null); });
-  $("filtersBtn").addEventListener("click", () => { const o = $("toggles").classList.toggle("open"); $("filtersBtn").setAttribute("aria-expanded", o); });
+  let onDot = false;
+  renderer.on("enterNode", ({node}) => { if (animating) return; const n = names[+node.slice(1)], v = renderer.graphToViewport(graph.getNodeAttributes(node)); onDot = true; hover(n.group.i); tip(v.x, v.y, describe(n.group, mode === "names" ? n : null)); });
+  renderer.on("leaveNode", () => { onDot = false; hover(null); hideTip(); });
+  renderer.on("clickNode", ({node}) => choose(names[+node.slice(1)].group.i));
+  renderer.on("clickStage", ({event}) => choose(shapeAt(event.x, event.y)));
+  renderer.getMouseCaptor().on("mousemovebody", e => {
+    if (onDot || animating) return;
+    const inside = e.x >= 0 && e.y >= 0 && e.x <= W && e.y <= H && box.contains(e.original.target), g = inside ? shapeAt(e.x, e.y) : null;
+    box.style.cursor = g === null ? "" : "pointer";
+    g === null || g === selected ? hideTip() : tip(e.x, e.y, describe(groups[g]));
+    hover(g);
+  });
+  box.addEventListener("mouseleave", () => { onDot = false; hover(null); hideTip(); });
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { readColors(); recolor(); });
+  new MutationObserver(() => { readColors(); recolor(); }).observe(document.documentElement, {attributes: true, attributeFilter: ["data-theme"]});
+
+  $("q").addEventListener("input", search);
+  $("q").addEventListener("focus", () => { if ($("q").value) search(); });
+  $("q").addEventListener("blur", () => setTimeout(() => show(false), 150));
+  $("q").addEventListener("keydown", e => {
+    if (e.key === "Enter") { if ($("hits").hidden) search(); pick(active); }
+    if (e.key === "Escape") show(false);
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp" || !hits.length) return;
+    e.preventDefault();
+    const n = Math.min(8, hits.length);
+    active = (active + (e.key === "ArrowDown" ? 1 : n - 1)) % n;
+    for (const li of $("hits").querySelectorAll("[role=option]")) li.setAttribute("aria-selected", +li.dataset.i === active);
+    $("q").setAttribute("aria-activedescendant", "hit" + active);
+  });
+  $("hits").addEventListener("pointerdown", e => { const li = e.target.closest("[role=option]"); if (li) { e.preventDefault(); pick(+li.dataset.i); $("q").blur(); } });
+
+  for (const id of ["showRel", "onlySplit"]) $(id).addEventListener("change", () => { if (id === "onlySplit") close(); recolor(); });
+  $("collapse").addEventListener("change", e => { mode = e.target.checked ? "groups" : "names"; clear(); moveHome(700); whole(700); });
+  $("animate").addEventListener("click", () => { closeOptions(); mode = "names"; $("collapse").checked = false; whole(400); animate(); });
+  $("reset").addEventListener("click", () => { closeOptions(); mode = "names"; $("showRel").checked = true; $("onlySplit").checked = $("collapse").checked = false; $("q").value = ""; clear(); moveHome(500); whole(500); });
+  $("optionsBtn").addEventListener("click", () => $("optionsBtn").setAttribute("aria-expanded", $("options").classList.toggle("open")));
+  addEventListener("pointerdown", e => { if (!e.target.closest("#options,#optionsBtn")) closeOptions(); });
+  addEventListener("keydown", e => { if (e.key === "Escape") { close(); closeOptions(); } });
+  $("panel").addEventListener("click", e => {
+    if (e.target.closest("[data-close]")) return close();
+    const chip = e.target.closest("[data-name]");
+    if (!chip) return;
+    onlyName = onlyName === +chip.dataset.name ? null : +chip.dataset.name;
+    writePanel(); recolor(); $("panel").querySelector(`[data-name="${chip.dataset.name}"]`).focus({preventScroll: true});
+  });
+  const open = e => { const li = e.target.closest("[data-g]"); if (li) { choose(+li.dataset.g); $("app").scrollIntoView({behavior: still ? "auto" : "smooth"}); } };
+  $("splits").addEventListener("click", open);
+  $("splits").addEventListener("keydown", e => { if (e.key === "Enter") open(e); });
 }
+
+// ---- the page around the graph ----
+function writePage() {
+  const multi = groups.filter(g => g.members.length > 1), split = multi.filter(g => g.split), lone = groups.length - multi.length, count = kind => links.filter(l => l.kind === kind && (kind === "same" || between(l))).length;
+  const inGroups = multi.reduce((a, g) => a + g.members.length, 0);
+  $("title").textContent = `${inGroups} names for ${multi.length} hacking groups`;
+  $("more").textContent = `${split.length} disagreements and the full table ↓`;
+  $("about").innerHTML = `OPTIC reads vendor reports and keeps the sentences that say two names are one group. That puts ${inGroups} names into ${multi.length} groups, using ${count("same")} vendor or catalog statements. ${count("related")} blue lines join names a vendor calls related, such as a sub-group or the crew behind a ransomware brand. The ${lone} grey dots are names OPTIC has not matched to a group, which does not mean no match exists. Some names are still split by spelling, such as Lazarus and Lazarus Group, or DarkHalo and Dark Halo. Related groups are placed near each other, and other distances mean nothing.`;
+  $("splitNote").innerHTML = `In these ${split.length} groups, at least one vendor says the names are one group while MITRE ATT&amp;CK lists them as several. Pick one to read the vendor's sentence and judge for yourself.`;
+  $("splits").innerHTML = split.sort((a, b) => b.reports - a.reports).map(g => `<li data-g="${g.i}" tabindex="0"><b>${esc(g.name)}</b><span>ATT&amp;CK has ${list(g.split.map(([ref, ms]) => esc(ref) + (ms.length > 1 ? ` (${plural(ms.length, "name")})` : "")))}</span></li>`).join("");
+  $("tblTitle").textContent = `All ${multi.length} groups as a table`;
+  $("tbl").innerHTML = multi.sort((a, b) => b.members.length - a.members.length || b.reports - a.reports).map(g => `<tr><td data-l="Group">${esc(g.name)}</td><td data-l="Names">${g.members.length}</td><td data-l="Reports">${g.reports}</td><td data-l="Members">${esc(g.members.map(n => n.name).join(", "))}</td></tr>`).join("");
+  $("foot").textContent = `Data from OPTIC, ${D.built}, checked against MITRE ATT&CK ${D.attack}. Reports are distinct articles that mention at least one of the group's names.`;
 }
 </script>
-
-<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>

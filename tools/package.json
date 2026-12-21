@@ -1,0 +1,1 @@
+{"private": true, "type": "module", "dependencies": {"graphology": "0.26.0", "graphology-layout-forceatlas2": "0.10.1"}}
