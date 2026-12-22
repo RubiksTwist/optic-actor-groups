@@ -13,55 +13,80 @@ data.json:
 import json
 import re
 import sys
-from collections import Counter, defaultdict
+from collections import defaultdict
 from datetime import date
 
 KINDS = {"same_as": "same", "overlaps_with": "related", "distinct_from": "apart"}
 QUOTE_LIMIT = 320
-# OPTIC files these as actors, but they are a country, malware, a phishing kit or a loose phrase.
+# OPTIC files these as actors, but they are malware, a kit, a chatbot, a kind of scam or a loose phrase.
 NOT_GROUPS = {
-    "North Korea", "Panda", "Shamoon", "Shamoon 2", "Duqu", "Duqu 2.0", "ExileRAT", "NanHaiShu", "CHANITOR", "SocGholish",
-    "Rockstar2FA", "FlowerStorm", "Trickbot actors", "Aggah activity", "other groups exploiting Exchange vulnerabilities",
+    "CHANITOR", "CryptoRom", "Duqu", "ExileRAT", "FakeUpdates", "FlowerStorm", "Gatak", "GOLD", "government-backed attacks",
+    "Group B", "Hancitor", "KawaiiGPT", "Lumma Stealer", "NanHaiShu", "Nuclear", "Panda", "Revcode", "Rockstar2FA",
+    "Sha Zhu Pan", "Shamoon", "Shamoon 2", "SocGholish", "Spider", "Stuxnet", "SUNBURST", "Taidoor", "WormGPT", "WormGPT 4",
+    "Zebrocy",
 }
 
-# Sentences OPTIC files under the wrong kind, found by reading every quote between groups on 21 December 2026.
-# The start of the quote, then the right kind, or None when the sentence says nothing about a link.
-MISREAD = {
-    "At the time of writing, we don’t believe x4k": "apart",
-    "we don’t have any reason to believe that DragonRank": "apart",
-    "APT3 and APT18 took a slightly different approach": "apart",
-    "Malicious activities that we associate with DeathStalker": "related",
-    "APT29 compromised the Democratic National Committee": None,
-    "While we have observed other suspected North Korean threat groups such as TEMP.Hermit": None,
-    "In late August, Talos became aware of several prominent ransomware operations": None,
-    "Qilin accounts for the largest share at 16.4%": None,
-    "Aspects of COBALT ILLUSION operations had previously been reported": None,
-    "there was no evidence that BlackCat was deployed in this incident": None,
-    "Turla is not the only APT group that has used satellite-based": None,
-}
-
-
-def kind_of(claim):
-    return next((kind for start, kind in MISREAD.items() if claim["quote"].startswith(start)), KINDS[claim["type"]])
+# Pairs OPTIC files as related whose sentence only shares a ranking, a tactic or a victim between the two names. Found by
+# reading every quote between groups on 21 December 2026.
+NOT_RELATED = {frozenset(pair) for pair in [
+    ("LockBit", "Akira"), ("Fog", "Akira"), ("REvil", "DarkSide"), ("REvil", "NetWalker"), ("Cuba", "Play"), ("TeamPCP", "Vect"),
+    ("Forest Blizzard", "Void Blizzard"), ("Pressure Chollima", "Golden Chollima"), ("Nickel Gladstone", "Nickel Academy"),
+    ("APT38", "APT37"), ("JavaGhost", "Scattered Spider"), ("Cycldek", "Naikon"), ("Prometei", "Prometheus"),
+]}
 
 
 def key(name):
     return re.sub(r"\s+", " ", name).strip().casefold()
 
 
+def spans(name, text):
+    """Where a name appears, however the text spaces or hyphenates it."""
+    parts = re.findall(r"[a-z0-9$.]+", name.lower())
+    return [m.span() for m in re.finditer(r"(?<![a-z0-9])" + r"[\s\-_‑–]*".join(map(re.escape, parts)) + r"(?![a-z0-9])", text, re.I)]
+
+
+def cut(text, start, end, room):
+    """text[start:end] widened by up to `room` characters, with whole words and an ellipsis at each cut."""
+    left, right = max(0, start - room // 3), min(len(text), end + room - room // 3)
+    left = text.find(" ", left, start + 1) + 1 if left else 0
+    right = max(text.rfind(" ", end, right), end) if right < len(text) else right
+    return ("… " if left else "") + text[left:right].strip() + (" …" if right < len(text) else "")
+
+
 def shorten(quote, names):
-    """The quote without markdown headings, cut at word ends around the two names, with an ellipsis for each cut."""
-    text = re.sub(r"(?m)^#+ .*$", " ", quote) if "\n" in quote else re.sub(r"^#+ (Executive Summary|Introduction) ", "", quote)
-    text = re.sub(r"\s+", " ", text).strip()
+    """The part of a passage that holds both names. Two parts when they are far apart."""
+    text = re.sub(r"\s+", " ", re.sub(r"(^|\s)#+(?=\s|$)|^\| ", " ", quote.replace("\nPassage: ", " … "))).strip()
     if len(text) <= QUOTE_LIMIT:
         return text
-    found = [text.casefold().find(key(name)) for name in names]
-    first = min((at for at in found if at >= 0), default=0)
-    start = text.rfind(" ", 0, max(first - 60, 0)) + 1 if first > 60 else 0
-    end = start + QUOTE_LIMIT
-    if end < len(text):
-        end = text.rfind(" ", start, end)
-    return ("… " if start else "") + text[start:end].strip() + (" …" if end < len(text) else "")
+    left, right = (spans(name, text) for name in names)
+    if not left or not right:
+        start, end = (left or right or [(0, 0)])[0]
+        return cut(text, start, end, QUOTE_LIMIT - (end - start))
+    a, b = min(((a, b) for a in left for b in right), key=lambda pair: max(pair[0][1], pair[1][1]) - min(pair[0][0], pair[1][0]))
+    start, end = min(a[0], b[0]), max(a[1], b[1])
+    if end - start <= QUOTE_LIMIT:
+        return cut(text, start, end, QUOTE_LIMIT - (end - start))
+    return re.sub(r"… …", "…", " ".join(cut(text, *span, QUOTE_LIMIT // 2) for span in sorted((a, b))))
+
+
+def shown_links(same, reports):
+    """Every quoted link, plus the fewest list-only links that still tie each name to its group. A list ties all its names
+    to each other, which is too many lines to read."""
+    root = {}
+
+    def find(i):
+        while root.setdefault(i, i) != i:
+            i = root[i]
+        return i
+
+    kept = []
+    order = sorted(same, key=lambda p: (not same[p]["quoted"], not same[p]["bridge"], -len(same[p]["sources"]), -max(reports[p[0]], reports[p[1]]), p))
+    for left, right in order:
+        a, b = find(left), find(right)
+        if same[left, right]["quoted"] or a != b or same[left, right]["bridge"]:
+            kept.append((left, right))
+        root[a] = b
+    return set(kept)
 
 
 def attack_groups(path):
@@ -83,31 +108,46 @@ def main(export_path, attack_path):
     claims = defaultdict(list)
     for claim in export["claims"]:
         left, right = sorted((claim["left"], claim["right"]))
-        kind = kind_of(claim)
-        if kind and left in names and right in names and left != right:
+        if left not in names or right not in names:
+            continue
+        kind = KINDS[claim["type"]]
+        if kind != "related" or frozenset((names[left]["name"], names[right]["name"])) not in NOT_RELATED:
             claims[left, right, kind].append(claim)
     linked = {end for left, right, _ in claims for end in (left, right)}
-    size = Counter(n["group"] for n in names.values())
-    names = {i: n for i, n in names.items() if i in linked or size[n["group"]] > 1}
+    names = {i: n for i, n in names.items() if i in linked}
 
     group_ids = list(dict.fromkeys(n["group"] for n in names.values()))
     group_at = {g: i for i, g in enumerate(group_ids)}
     members = defaultdict(list)
     for n in names.values():
         members[n["group"]].append(n["name"])
+    attack_of = {n["name"]: {ref for ref, aliases in attack.items() if key(n["name"]) in aliases} for n in names.values()}
     groups = []
     for g in group_ids:
-        split = [[ref, sorted(m for m in members[g] if key(m) in aliases)] for ref, aliases in attack.items()]
+        split = [[ref, sorted(m for m in members[g] if ref in attack_of[m])] for ref in attack]
         split = sorted(([ref, found] for ref, found in split if found), key=lambda part: -len(part[1]))
         name = next(n["group_name"] for n in names.values() if n["group"] == g)
         groups.append({"name": name, "reports": export["group_reports"].get(g, 0), "split": split if len(split) > 1 and len(members[g]) > 1 else None})
 
+    same, crossed = {}, set()
+    for (left, right, kind), found in sorted(claims.items(), key=lambda item: (not any(c["quote"] for c in item[1]), -len({c["source"] for c in item[1]}), item[0])):
+        if kind != "same":
+            continue
+        # The first link between two groups that ATT&CK keeps apart says why OPTIC joins them.
+        a, b = attack_of[names[left]["name"]], attack_of[names[right]["name"]]
+        parts = (names[left]["group"], *sorted((min(a), min(b)))) if a and b and a.isdisjoint(b) else None
+        same[left, right] = {"quoted": any(c["quote"] for c in found), "sources": {c["source"] for c in found}, "bridge": parts is not None and parts not in crossed}
+        crossed.add(parts)
+    shown = shown_links(same, {i: n["reports"] for i, n in names.items()})
+
     node_at = {i: at for at, i in enumerate(names)}
     articles, article_at, links = [], {}, []
     for (left, right, kind), found in sorted(claims.items(), key=lambda item: (node_at[item[0][0]], node_at[item[0][1]], item[0][2])):
+        if kind == "same" and (left, right) not in shown:
+            continue
         pair = (names[left]["name"], names[right]["name"])
         # Quoted claims first, the shortest quote that names both sides leading.
-        found.sort(key=lambda c: (not c["quote"], not all(key(n) in key(c["quote"]) for n in pair), len(c["quote"])))
+        found.sort(key=lambda c: (not c["quote"], not all(spans(n, c["quote"]) for n in pair), len(c["quote"])))
         sources = {}
         for claim in found:
             url = claim["url"] if (claim["url"] or "").startswith(("https://", "http://")) else None

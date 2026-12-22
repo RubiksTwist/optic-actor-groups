@@ -8,17 +8,21 @@ Every ring is one group, and every dot in it is a name for that group. Bigger do
 
 - **Red rings** are groups that MITRE ATT&CK lists as two or more separate groups. ATT&CK entries that were retired or merged don't count.
 - **Grey dots** are names OPTIC has not matched to a group. That doesn't mean no match exists.
-- **Dashed lines** show when a vendor looked at two names and found no link. They appear when you pick a group.
+- **Dashed lines** show when a vendor tracks two names as separate groups. They appear when you pick a group.
 
 ## Data
 
-`data.json` comes from [OPTIC](https://opticlab.net/), exported on 21 December 2026. OPTIC records what vendors state, with the quote. It makes no attribution calls of its own.
+`data.json` comes from [OPTIC](https://opticlab.net/), exported on 21 December 2026. It has 899 names in 224 groups. OPTIC records what vendors state, with the quote. It makes no attribution calls of its own.
+
+Two names share a group when MITRE ATT&CK lists them together, when two independent sources say so, or when a vendor says so about a name of its own. The sources are vendor reports and the name lists that ATT&CK, MISP, Microsoft and CrowdStrike publish. A model reads each report sentence to check that it says the names are one group. Spellings of one name, such as Black Basta and BlackBasta, share one dot.
 
 Known gaps:
 
-- Some names are still split by spelling, such as Lazarus and Lazarus Group.
-- Some well-known aliases are missing from their group. Wicked Panda, for example, should be in APT41.
-- `tools/build_data.py` leaves out 15 names that are not groups, and corrects 11 quotes that OPTIC filed under the wrong kind of link. Both lists are at the top of that file.
+- Some matches are missing. OPTIC finds 1,126 of the 1,618 name pairs (70%) in [ETDA's threat group cards](https://apt.etda.or.th/cgi-bin/aptgroups.cgi), a list it never uses. No source OPTIC holds directly links the names in 382 of the 492 missing pairs.
+- Vendors disagree, and a name can only be in one ring. Famous Chollima holds both North Korea's fake IT workers and the Contagious Interview hackers, because CrowdStrike tracks them as one group. Other vendors keep them apart.
+- TA413 is in Tropic Trooper on the word of one vendor, Sophos.
+- `tools/build_data.py` leaves out 29 names that are not groups, and 13 pairs whose sentence shows no real link. Both lists are at the top of that file.
+- A name list ties all its names to each other. The page shows only the list links it needs to tie each name to its group.
 
 ## Rebuild the data
 

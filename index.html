@@ -74,6 +74,8 @@ aside h3{font-size:15px;margin:16px 0 0}
 .ev small a:hover{color:var(--ink)}
 .below{padding-top:28px}
 .lede{margin:0 0 10px;color:var(--mute);max-width:68ch}
+.lede a{color:inherit;text-underline-offset:2px}
+.lede a:hover{color:var(--ink)}
 section{padding:20px 0 8px}
 section h2{font-size:28px;line-height:1.1;margin:0 0 6px}
 .rows{list-style:none;margin:14px 0 0;padding:0;border-top:3px solid var(--ink)}
@@ -118,7 +120,7 @@ footer{color:var(--mute);font-size:13px;padding:0 0 30px}
 <li><i class="lone"></i>A name not matched to a group</li>
 <li><i class="dots"></i>Bigger dot, more reports</li>
 <li><i></i>Related, not the same</li>
-<li><i class="apart"></i>Vendor found no link (when selected)</li>
+<li><i class="apart"></i>Vendor tracks them separately (when selected)</li>
 </ul></details>
 <a class="more float" href="#below" id="more">Disagreements and table ↓</a>
 <aside id="panel" aria-live="polite" hidden></aside>
@@ -141,7 +143,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const plural = (n, one) => `${n.toLocaleString("en")} ${one}${n === 1 ? "" : "s"}`;
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const SAYS = {same: "is the same group as", related: "is related to", apart: "not linked to"};
+const SAYS = {same: "is the same group as", related: "is related to", apart: "is tracked separately from"};
 const SOURCE = {attack: "ATT&CK", misp: "MISP"};
 const FONT = "Schibsted Grotesk, system-ui, sans-serif";
 
@@ -496,7 +498,7 @@ function writePanel() {
   $("panel").innerHTML = `<div class="phead"><div><h2>${esc(g.name)}</h2><p class="sub">${one ? "Not matched to a group" : plural(g.members.length, "name")} · ${plural(g.reports, "report")}</p></div><button type="button" data-close aria-label="Close">✕</button></div>`
     + (g.split ? `<div class="note"><p>ATT&amp;CK lists these names as ${g.split.length} separate groups.</p>${g.split.map(([ref, ms]) => `<p><b>${esc(ref)}</b>${ms.filter(m => m !== ref).length ? ": " + esc(ms.filter(m => m !== ref).join(", ")) : ""}</p>`).join("")}</div>` : "")
     + (one ? "" : `<ul class="chips" aria-label="Show the evidence for one name">${[...g.members].sort((a, b) => b.reports - a.reports).map(n => `<li><button type="button" data-name="${n.i}" aria-pressed="${n.i === onlyName}">${esc(n.name)}</button></li>`).join("")}</ul>`)
-    + part("Why OPTIC joins what ATT&amp;CK splits", bridge) + part("Same group", same.filter(l => !bridge.includes(l))) + part("Related", quoted(about.filter(l => l.kind === "related"))) + part("Vendor found no link", about.filter(l => l.kind === "apart"));
+    + part("Why OPTIC joins what ATT&amp;CK splits", bridge) + part("Same group", same.filter(l => !bridge.includes(l))) + part("Related", quoted(about.filter(l => l.kind === "related"))) + part("Vendor tracks them separately", about.filter(l => l.kind === "apart"));
 }
 
 // ---- interaction ----
@@ -590,8 +592,8 @@ function writePage() {
   const inGroups = multi.reduce((a, g) => a + g.members.length, 0);
   $("title").textContent = `${inGroups} names for ${multi.length} hacking groups`;
   $("more").textContent = `${split.length} disagreements and the full table ↓`;
-  $("about").innerHTML = `OPTIC reads vendor reports and keeps the sentences that say two names are one group. That puts ${inGroups} names into ${multi.length} groups, using ${count("same")} vendor or catalog statements. ${count("related")} blue lines join names a vendor calls related, such as a sub-group or the crew behind a ransomware brand. The ${lone} grey dots are names OPTIC has not matched to a group, which does not mean no match exists. Some names are still split by spelling, such as Lazarus and Lazarus Group, or DarkHalo and Dark Halo. Related groups are placed near each other, and other distances mean nothing.`;
-  $("splitNote").innerHTML = `In these ${split.length} groups, at least one vendor says the names are one group while MITRE ATT&amp;CK lists them as several. Pick one to read the vendor's sentence and judge for yourself.`;
+  $("about").innerHTML = `OPTIC reads vendor reports and keeps the sentences that say two names are one group. It adds the name lists that MITRE ATT&amp;CK, MISP, Microsoft and CrowdStrike publish. That puts ${inGroups} names into ${multi.length} groups. ${count("related")} blue lines join names a vendor calls related, such as a sub-group or the crew behind a ransomware brand. The ${lone} grey dots are names OPTIC has not matched to a group, which does not mean no match exists. Some matches are still missing. OPTIC finds about 70% of the name pairs in <a href="https://apt.etda.or.th/cgi-bin/aptgroups.cgi">ETDA's threat group cards</a>, a list it never uses. Vendors also disagree. Famous Chollima here holds both North Korea's fake IT workers and the Contagious Interview hackers, because CrowdStrike tracks them as one group. Other vendors keep them apart. Related groups are placed near each other, and other distances mean nothing.`;
+  $("splitNote").innerHTML = `In these ${split.length} groups, vendor reports or published name lists treat the names as one group while MITRE ATT&amp;CK lists them as several. Pick one to see the evidence and judge for yourself.`;
   $("splits").innerHTML = split.sort((a, b) => b.reports - a.reports).map(g => `<li data-g="${g.i}" tabindex="0"><b>${esc(g.name)}</b><span>ATT&amp;CK has ${list(g.split.map(([ref, ms]) => esc(ref) + (ms.length > 1 ? ` (${plural(ms.length, "name")})` : "")))}</span></li>`).join("");
   $("tblTitle").textContent = `All ${multi.length} groups as a table`;
   $("tbl").innerHTML = multi.sort((a, b) => b.members.length - a.members.length || b.reports - a.reports).map(g => `<tr><td data-l="Group">${esc(g.name)}</td><td data-l="Names">${g.members.length}</td><td data-l="Reports">${g.reports}</td><td data-l="Members">${esc(g.members.map(n => n.name).join(", "))}</td></tr>`).join("");
